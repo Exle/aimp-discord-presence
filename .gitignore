@@ -1,1 +1,7 @@
 /build*/
+/out/
+/output/
+.vs/
+.vscode/
+bin/
+obj/
