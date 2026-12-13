@@ -90,7 +90,7 @@ constexpr uint64_t kMaxImagePixels = 100000000ull;
 constexpr size_t kSkipReencodeMaxBytes = 256 * 1024;
 constexpr float kJpegQuality = 0.85f;
 
-constexpr wchar_t kAgentName[] = L"AIMP-Discord-Presence/2.2.1";
+constexpr wchar_t kAgentName[] = L"AIMP-Discord-Presence/2.2.2";
 
 enum class UploadShape {
   kCatbox,
