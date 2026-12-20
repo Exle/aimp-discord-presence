@@ -1043,7 +1043,7 @@ void TestCompressionPreparation() {
   const std::vector<unsigned char> large = EncodeTestPng(1600, 1000, true);
   Check(!large.empty(), "fixture encodes a 1600x1000 png");
 
-  const PreparedImage prepared = PrepareImageForUpload(large, "image/png");
+  const PreparedImage prepared = PrepareImageForUploadImpl(large, "image/png", nullptr);
   Check(prepared.reencoded, "large png is re-encoded");
   Check(prepared.mime == "image/jpeg", "re-encoded bytes are announced as jpeg");
   Check(!prepared.bytes.empty() && prepared.bytes.size() < large.size(),
@@ -1064,14 +1064,14 @@ void TestCompressionPreparation() {
 
   const std::vector<unsigned char> compact = EncodeTestPng(320, 240, false);
   Check(!compact.empty() && compact.size() <= kSkipReencodeMaxBytes, "fixture is already small");
-  const PreparedImage untouched = PrepareImageForUpload(compact, "image/png");
+  const PreparedImage untouched = PrepareImageForUploadImpl(compact, "image/png", nullptr);
   Check(!untouched.reencoded, "already-small png skips re-encoding");
   Check(untouched.bytes == compact, "original bytes pass through unchanged");
   Check(untouched.mime == "image/png", "original mime is kept");
   Check(UploadCacheKey(untouched) == Sha256Hex(compact), "skipped image is keyed by its original bytes");
 
   const std::vector<unsigned char> garbage(300 * 1024, 0x5a);
-  const PreparedImage fallback = PrepareImageForUpload(garbage, "image/png");
+  const PreparedImage fallback = PrepareImageForUploadImpl(garbage, "image/png", nullptr);
   Check(!fallback.reencoded, "undecodable input is not re-encoded");
   Check(fallback.bytes == garbage, "undecodable input falls back to the original bytes");
   Check(fallback.note.find("wic-failed=") != std::string::npos, "fallback note names the WIC failure");
@@ -1516,7 +1516,8 @@ void TestDriveTokenState(const std::wstring& directory) {
 }
 
 void TestDriveFolderQuery() {
-  const std::string query = BuildDriveFolderQuery();
+  const std::string query =
+      BuildDriveFolderQueryForName(kDriveFolderName, "files(id)", "10");
   Check(query.compare(0, 16, "/drive/v3/files?") == 0, "folder query: targets the files collection");
   Check(query.find(
             "q=name%3D%27aimp-covers%27%20and%20mimeType%3D%27application%2Fvnd.google-apps.folder"
@@ -1528,7 +1529,8 @@ void TestDriveFolderQuery() {
   Check(query.find("&pageSize=10") != std::string::npos, "folder query: is bounded");
   Check(query.find(' ') == std::string::npos && query.find('\'') == std::string::npos,
         "folder query: every space and quote is percent-encoded");
-  Check(BuildDriveFolderMetadata().find("\"mimeType\":\"application/vnd.google-apps.folder\"") !=
+  Check(BuildDriveFolderMetadataForTag(kDriveFolderName, std::string())
+            .find("\"mimeType\":\"application/vnd.google-apps.folder\"") !=
             std::string::npos,
         "folder create: names the folder mimeType");
   Check(BuildDrivePermissionMetadata() == "{\"role\":\"reader\",\"type\":\"anyone\"}",
