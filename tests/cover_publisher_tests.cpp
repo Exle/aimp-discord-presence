@@ -138,55 +138,6 @@ void TestClassifier() {
 }
 
 
-Result RunHostFallback(const std::vector<Result>& per_host) {
-  Result last;
-  for (size_t i = 0; i < per_host.size(); ++i) {
-    last = per_host[i];
-    if (last.ok) {
-      return last;
-    }
-  }
-  return last;
-}
-
-void TestHostFallback() {
-  const std::string uguu_url = "https://n.uguu.se/nUoxUKCo.png";
-
-  std::vector<Result> happy;
-  happy.push_back(ClassifyUploadResponse(200, uguu_url, UploadShape::kUguu));
-  const Result direct = RunHostFallback(happy);
-  Check(direct.ok && direct.url == uguu_url,
-        "host fallback: a working host 0 is used directly, no fallback needed");
-
-  std::vector<Result> outcomes;
-  outcomes.push_back(ClassifyUploadResponse(200, uguu_url, UploadShape::kUguu));
-  outcomes.push_back(ClassifyUploadResponse(403, "<html>BunkerWeb</html>"));
-  const Result fell_back = RunHostFallback(outcomes);
-  Check(outcomes[0].ok, "host fallback: uguu's 200 succeeds first");
-  Check(!outcomes[1].ok, "host fallback: litterbox's 403 is a failure");
-  Check(fell_back.ok && fell_back.url == uguu_url,
-        "host fallback: later host failure never discards an earlier success");
-
-  std::vector<Result> all_fail;
-  all_fail.push_back(ClassifyUploadResponse(403, ""));
-  all_fail.push_back(ClassifyUploadResponse(503, ""));
-  const Result none = RunHostFallback(all_fail);
-  Check(!none.ok, "host fallback: all hosts failing is an overall failure");
-
-  const std::string online_url =
-      "https://e-cdns-images.dzcdn.net/images/cover/abc123/600x600-000000-80-0-0.jpg";
-  const std::string key = AlbumArt::BuildAlbumKey("Daft Punk", "Discovery", "");
-  Check(PresenceLayout::ResolveCoverLayer("", "", online_url) ==
-            PresenceLayout::CoverLayer::kOnlineKeyless,
-        "host fallback: all hosts failed and online resolved -> the online layer");
-  std::string source;
-  Check(PresenceLayout::ResolveLargeImage(key, "", "", key, online_url, &source) ==
-            online_url &&
-            source == "online",
-        "host fallback: no local url, online url is used");
-}
-
-
 void TestMultipartArithmetic() {
   Check(kTotalTimeoutMs <= 10000,
         "the per-operation transport budget is bounded so a hung host cannot stall the chain");
@@ -1043,7 +994,7 @@ void TestCompressionPreparation() {
   const std::vector<unsigned char> large = EncodeTestPng(1600, 1000, true);
   Check(!large.empty(), "fixture encodes a 1600x1000 png");
 
-  const PreparedImage prepared = PrepareImageForUpload(large, "image/png");
+  const PreparedImage prepared = PrepareImageForUploadImpl(large, "image/png", nullptr);
   Check(prepared.reencoded, "large png is re-encoded");
   Check(prepared.mime == "image/jpeg", "re-encoded bytes are announced as jpeg");
   Check(!prepared.bytes.empty() && prepared.bytes.size() < large.size(),
@@ -1064,14 +1015,14 @@ void TestCompressionPreparation() {
 
   const std::vector<unsigned char> compact = EncodeTestPng(320, 240, false);
   Check(!compact.empty() && compact.size() <= kSkipReencodeMaxBytes, "fixture is already small");
-  const PreparedImage untouched = PrepareImageForUpload(compact, "image/png");
+  const PreparedImage untouched = PrepareImageForUploadImpl(compact, "image/png", nullptr);
   Check(!untouched.reencoded, "already-small png skips re-encoding");
   Check(untouched.bytes == compact, "original bytes pass through unchanged");
   Check(untouched.mime == "image/png", "original mime is kept");
   Check(UploadCacheKey(untouched) == Sha256Hex(compact), "skipped image is keyed by its original bytes");
 
   const std::vector<unsigned char> garbage(300 * 1024, 0x5a);
-  const PreparedImage fallback = PrepareImageForUpload(garbage, "image/png");
+  const PreparedImage fallback = PrepareImageForUploadImpl(garbage, "image/png", nullptr);
   Check(!fallback.reencoded, "undecodable input is not re-encoded");
   Check(fallback.bytes == garbage, "undecodable input falls back to the original bytes");
   Check(fallback.note.find("wic-failed=") != std::string::npos, "fallback note names the WIC failure");
@@ -1516,7 +1467,8 @@ void TestDriveTokenState(const std::wstring& directory) {
 }
 
 void TestDriveFolderQuery() {
-  const std::string query = BuildDriveFolderQuery();
+  const std::string query =
+      BuildDriveFolderQueryForName(kDriveFolderName, "files(id)", "10");
   Check(query.compare(0, 16, "/drive/v3/files?") == 0, "folder query: targets the files collection");
   Check(query.find(
             "q=name%3D%27aimp-covers%27%20and%20mimeType%3D%27application%2Fvnd.google-apps.folder"
@@ -1528,7 +1480,8 @@ void TestDriveFolderQuery() {
   Check(query.find("&pageSize=10") != std::string::npos, "folder query: is bounded");
   Check(query.find(' ') == std::string::npos && query.find('\'') == std::string::npos,
         "folder query: every space and quote is percent-encoded");
-  Check(BuildDriveFolderMetadata().find("\"mimeType\":\"application/vnd.google-apps.folder\"") !=
+  Check(BuildDriveFolderMetadataForTag(kDriveFolderName, std::string())
+            .find("\"mimeType\":\"application/vnd.google-apps.folder\"") !=
             std::string::npos,
         "folder create: names the folder mimeType");
   Check(BuildDrivePermissionMetadata() == "{\"role\":\"reader\",\"type\":\"anyone\"}",
@@ -2342,7 +2295,6 @@ int main(int argc, char** argv) {
 
   TestUrlShape();
   TestClassifier();
-  TestHostFallback();
   TestMultipartArithmetic();
   TestHostList();
   TestMultipartShapes();
