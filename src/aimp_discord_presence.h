@@ -115,7 +115,7 @@ class AimpDiscordPresence :
     bool timestamp = true;
     bool use_albumart = true;
     bool use_albumart_online = true;
-    bool local_cover = false;
+    bool local_cover = true;
     std::wstring cover_cache;
     std::wstring cover_host = L"auto";
     std::wstring drive_client_id;
