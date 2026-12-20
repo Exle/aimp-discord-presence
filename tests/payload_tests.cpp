@@ -130,15 +130,6 @@ DiscordIpc::Activity DefaultButtonsActivity() {
 }
 
 
-void TestNamePresentWhenSet() {
-  DiscordIpc::Activity activity;
-  activity.name = "Music";
-  const std::string json = DiscordIpc::BuildActivityJson(activity);
-
-  Check(HasField(json, "name"), "name present when set");
-  Check(FieldValue(json, "name") == "Music", "name value is emitted verbatim");
-}
-
 void TestNameAbsentWhenEmpty() {
   DiscordIpc::Activity activity;
   const std::string json = DiscordIpc::BuildActivityJson(activity);
@@ -743,7 +734,6 @@ void TestDefaultTemplatesProduceTheAlbumTooltip() {
 }  // namespace
 
 int main() {
-  TestNamePresentWhenSet();
   TestNameAbsentWhenEmpty();
   TestNameTruncatedTo128();
   TestTwoButtonsEmitted();

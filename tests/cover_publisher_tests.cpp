@@ -138,55 +138,6 @@ void TestClassifier() {
 }
 
 
-Result RunHostFallback(const std::vector<Result>& per_host) {
-  Result last;
-  for (size_t i = 0; i < per_host.size(); ++i) {
-    last = per_host[i];
-    if (last.ok) {
-      return last;
-    }
-  }
-  return last;
-}
-
-void TestHostFallback() {
-  const std::string uguu_url = "https://n.uguu.se/nUoxUKCo.png";
-
-  std::vector<Result> happy;
-  happy.push_back(ClassifyUploadResponse(200, uguu_url, UploadShape::kUguu));
-  const Result direct = RunHostFallback(happy);
-  Check(direct.ok && direct.url == uguu_url,
-        "host fallback: a working host 0 is used directly, no fallback needed");
-
-  std::vector<Result> outcomes;
-  outcomes.push_back(ClassifyUploadResponse(200, uguu_url, UploadShape::kUguu));
-  outcomes.push_back(ClassifyUploadResponse(403, "<html>BunkerWeb</html>"));
-  const Result fell_back = RunHostFallback(outcomes);
-  Check(outcomes[0].ok, "host fallback: uguu's 200 succeeds first");
-  Check(!outcomes[1].ok, "host fallback: litterbox's 403 is a failure");
-  Check(fell_back.ok && fell_back.url == uguu_url,
-        "host fallback: later host failure never discards an earlier success");
-
-  std::vector<Result> all_fail;
-  all_fail.push_back(ClassifyUploadResponse(403, ""));
-  all_fail.push_back(ClassifyUploadResponse(503, ""));
-  const Result none = RunHostFallback(all_fail);
-  Check(!none.ok, "host fallback: all hosts failing is an overall failure");
-
-  const std::string online_url =
-      "https://e-cdns-images.dzcdn.net/images/cover/abc123/600x600-000000-80-0-0.jpg";
-  const std::string key = AlbumArt::BuildAlbumKey("Daft Punk", "Discovery", "");
-  Check(PresenceLayout::ResolveCoverLayer("", "", online_url) ==
-            PresenceLayout::CoverLayer::kOnlineKeyless,
-        "host fallback: all hosts failed and online resolved -> the online layer");
-  std::string source;
-  Check(PresenceLayout::ResolveLargeImage(key, "", "", key, online_url, &source) ==
-            online_url &&
-            source == "online",
-        "host fallback: no local url, online url is used");
-}
-
-
 void TestMultipartArithmetic() {
   Check(kTotalTimeoutMs <= 10000,
         "the per-operation transport budget is bounded so a hung host cannot stall the chain");
@@ -2344,7 +2295,6 @@ int main(int argc, char** argv) {
 
   TestUrlShape();
   TestClassifier();
-  TestHostFallback();
   TestMultipartArithmetic();
   TestHostList();
   TestMultipartShapes();

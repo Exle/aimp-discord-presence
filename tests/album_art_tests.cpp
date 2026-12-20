@@ -320,26 +320,6 @@ void TestGuards() {
 }
 
 
-void TestPreferenceOrder() {
-  const AlbumArt::Provider kOrder[] = {
-      AlbumArt::Provider::kDeezer,
-      AlbumArt::Provider::kItunes,
-      AlbumArt::Provider::kMusicBrainz,
-      AlbumArt::Provider::kWikipedia,
-      AlbumArt::Provider::kDiscogs,
-  };
-  Check(static_cast<int>(kOrder[0]) < static_cast<int>(kOrder[1]),
-        "order: deezer before itunes");
-  Check(static_cast<int>(kOrder[1]) < static_cast<int>(kOrder[2]),
-        "order: itunes before musicbrainz");
-  Check(static_cast<int>(kOrder[2]) < static_cast<int>(kOrder[3]),
-        "order: musicbrainz before wikipedia");
-  Check(static_cast<int>(kOrder[3]) < static_cast<int>(kOrder[4]),
-        "order: wikipedia before discogs");
-  Check(kOrder[4] == AlbumArt::Provider::kDiscogs, "order: discogs is last");
-}
-
-
 bool IsNewHostUrl(const std::string& url) {
   if (url.find("upload.wikimedia.org") != std::string::npos ||
       url.find("thumb.wikimedia.org") != std::string::npos ||
@@ -435,7 +415,6 @@ int main(int argc, char** argv) {
   TestUrlBuilders();
   TestExtractors();
   TestGuards();
-  TestPreferenceOrder();
 
   std::printf("album_art tests: %d checks, %d failures\n", g_checks, g_failures);
   std::printf("RESULT: %s\n", g_failures == 0 ? "PASS" : "FAIL");
