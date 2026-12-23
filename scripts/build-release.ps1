@@ -1,8 +1,12 @@
 param(
-  [switch]$Clean
+  [switch]$Clean,
+  [switch]$AllowDirty
 )
 
 $ErrorActionPreference = 'Stop'
+# Native stderr (cmake progress lines) must not become a terminating error.
+# PS 7.3+ honours this preference; PS 5.1 has no such variable and ignores it.
+$PSNativeCommandUseErrorActionPreference = $false
 $Repo = Split-Path -Parent $PSScriptRoot
 Set-Location $Repo
 
@@ -18,12 +22,36 @@ function Invoke-Phase([string]$Name, [scriptblock]$Body) {
 function Assert-Ok([string]$What) {
   if ($LASTEXITCODE -ne 0) { throw "$What failed with exit code $LASTEXITCODE" }
 }
+function Get-GitOutput([string]$What, [scriptblock]$Call) {
+  $raw = & $Call
+  Assert-Ok $What
+  $line = $raw | Select-Object -First 1
+  if ($null -eq $line) { $line = '' }
+  $trimmed = "$line".Trim()
+  if ($trimmed -eq '') { throw "$What returned empty output" }
+  return $trimmed
+}
 
 $BuildDir  = Join-Path $Repo 'build'
 $DllPath   = Join-Path $Repo 'output\Release\aimp_discordPresence\x64\aimp_discordPresence.dll'
-$TestDir   = Join-Path $BuildDir 'tests'
-$TestExe   = Join-Path $TestDir 'cover_publisher_tests.exe'
 $Total     = [System.Diagnostics.Stopwatch]::StartNew()
+
+Invoke-Phase 'preflight' {
+  if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
+    throw 'git not found on PATH (required for dirty-tree guard and version stamp)'
+  }
+  $rawStatus = & git status --porcelain
+  Assert-Ok 'git status --porcelain'
+  $script:DirtyLines = @($rawStatus) | Where-Object { $_ -match '\S' }
+  $script:IsDirty = $script:DirtyLines.Count -gt 0
+  if ($script:IsDirty) {
+    $firstFew = ($script:DirtyLines | Select-Object -First 5) -join '; '
+    if (-not $AllowDirty) {
+      throw "working tree is dirty ($($script:DirtyLines.Count) entries: $firstFew) - commit/stash changes or re-run with -AllowDirty"
+    }
+    Write-Warning "working tree is dirty ($($script:DirtyLines.Count) entries: $firstFew); stamped DLL will carry the -dirty suffix"
+  }
+}
 
 Invoke-Phase 'configure' {
   if ($Clean -and (Test-Path $BuildDir)) {
@@ -32,8 +60,8 @@ Invoke-Phase 'configure' {
   }
   $cache = Join-Path $BuildDir 'CMakeCache.txt'
   $headFile = Join-Path $BuildDir '.release-head'
-  $script:Head = (& git rev-parse HEAD).Trim()
-  $configuredHead = if (Test-Path $headFile) { (Get-Content $headFile -Raw).Trim() } else { '' }
+  $script:Head = Get-GitOutput 'git rev-parse HEAD (configure)' { git rev-parse HEAD }
+  $configuredHead = if (Test-Path $headFile) { "$((Get-Content $headFile -Raw))".Trim() } else { '' }
   if ((-not (Test-Path $cache)) -or ($configuredHead -ne $script:Head)) {
     & cmake -B $BuildDir -A x64 -DAUTOVERSIONING=ON
     Assert-Ok 'cmake configure'
@@ -50,69 +78,27 @@ Invoke-Phase 'build' {
 }
 
 Invoke-Phase 'test' {
-  $sources = @(
-    'tests\cover_publisher_tests.cpp',
-    'src\cover_publisher.cpp', 'src\cover_publisher.h',
-    'src\album_art.cpp', 'src\album_art.h',
-    'src\local_art.cpp',
-    'src\presence_layout.h', 'src\utils.h'
-  ) | ForEach-Object { Join-Path $Repo $_ }
-  $artSources = @(
-    'tests\album_art_tests.cpp',
-    'src\album_art.cpp', 'src\album_art.h'
-  ) | ForEach-Object { Join-Path $Repo $_ }
-  $ArtTestExe = Join-Path $TestDir 'album_art_tests.exe'
-  $newest = ($sources | ForEach-Object { (Get-Item $_).LastWriteTime } | Measure-Object -Maximum).Maximum
-  $newestArt = ($artSources | ForEach-Object { (Get-Item $_).LastWriteTime } | Measure-Object -Maximum).Maximum
-  if ((-not (Test-Path $TestExe)) -or ((Get-Item $TestExe).LastWriteTime -lt $newest) -or
-      (-not (Test-Path $ArtTestExe)) -or ((Get-Item $ArtTestExe).LastWriteTime -lt $newestArt)) {
-    if (-not (Test-Path $TestDir)) { New-Item -ItemType Directory $TestDir | Out-Null }
-    $vswhere = (Get-Command vswhere -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source -ErrorAction SilentlyContinue)
-    if (-not $vswhere) { $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe' }
-    $vsInstall = if (Test-Path $vswhere) { ((& $vswhere -latest -products * -property installationPath) | Select-Object -First 1).Trim() } else { '' }
-    $vsdev = if ($vsInstall) { Join-Path $vsInstall 'Common7\Tools\VsDevCmd.bat' } else { '' }
-    if ((-not $vsdev) -or (-not (Test-Path $vsdev))) {
-      if ($env:VSINSTALLDIR) { $vsdev = Join-Path $env:VSINSTALLDIR 'Common7\Tools\VsDevCmd.bat' }
-    }
-    if (-not (Test-Path $vsdev)) { throw 'VsDevCmd not found (vswhere -latest + VSINSTALLDIR fallback failed)' }
-    $envDump = & cmd /c "`"$vsdev`" -arch=x64 >nul && set" 2>$null
-    foreach ($line in $envDump) {
-      $i = $line.IndexOf('=')
-      if ($i -gt 0) { Set-Item -Path ("env:" + $line.Substring(0, $i)) -Value $line.Substring($i + 1) }
-    }
-    if ((-not (Test-Path $TestExe)) -or ((Get-Item $TestExe).LastWriteTime -lt $newest)) {
-      & cl /nologo /std:c++17 /W4 /WX /EHsc `
-        "/I$(Join-Path $Repo 'lib\aimp-sdk\Sources\Cpp')" `
-        "/I$(Join-Path $Repo 'lib\aimp-glue')" `
-        (Join-Path $Repo 'tests\cover_publisher_tests.cpp') `
-        (Join-Path $Repo 'src\album_art.cpp') `
-        "/Fo$TestDir\\" "/Fe$TestExe" /link winhttp.lib user32.lib
-      Assert-Ok 'cl (test build)'
-    }
-    if ((-not (Test-Path $ArtTestExe)) -or ((Get-Item $ArtTestExe).LastWriteTime -lt $newestArt)) {
-      & cl /nologo /std:c++17 /W4 /WX /EHsc `
-        (Join-Path $Repo 'tests\album_art_tests.cpp') `
-        (Join-Path $Repo 'src\album_art.cpp') `
-        "/Fo$TestDir\\" "/Fe$ArtTestExe" /link winhttp.lib user32.lib
-      Assert-Ok 'cl (album_art test build)'
-    }
-  } else {
-    Write-Host 'test build: exes newer than all sources, skipping recompile'
-  }
-  & $TestExe
-  Assert-Ok 'cover_publisher_tests'
-  & $ArtTestExe
-  Assert-Ok 'album_art_tests'
+  # Tests run through the CTest registry, the same registry CI uses.
+  # No hardcoded exe list: every add_test target runs here, and
+  # --no-tests=error fails the phase if the registry is empty.
+  & ctest --test-dir $BuildDir -C Release --output-on-failure --no-tests=error
+  Assert-Ok 'ctest (Release)'
 }
 
 Invoke-Phase 'stamp' {
-  $ver = (Get-Content (Join-Path $Repo 'src\product.version') | Where-Object { $_ -match '\S' })
-  $buildNum = (& git rev-list --count HEAD).Trim()
-  $sha = (& git rev-parse --short HEAD).Trim()
-  $version = "$($ver[0]).$($ver[1]).$($ver[2]).$buildNum"
-  $stamped = Join-Path (Split-Path $DllPath) "aimp_discordPresence-$version-$sha.dll"
+  $verPath = Join-Path $Repo 'src\product.version'
+  $ver = @((Get-Content $verPath) | Where-Object { $_ -match '\S' })
+  if ($ver.Count -lt 3) {
+    throw "src/product.version: expected at least 3 non-blank lines, found $($ver.Count)"
+  }
+  $buildNum = Get-GitOutput 'git rev-list --count HEAD' { git rev-list --count HEAD }
+  $sha = Get-GitOutput 'git rev-parse --short HEAD' { git rev-parse --short HEAD }
+  $version = "$($ver[0].Trim()).$($ver[1].Trim()).$($ver[2].Trim()).$buildNum"
+  $dirtySuffix = if ($script:IsDirty) { '-dirty' } else { '' }
+  $stamped = Join-Path (Split-Path $DllPath) "aimp_discordPresence-$version-$sha$dirtySuffix.dll"
   Copy-Item -Force $DllPath $stamped
   Write-Host "version: $version sha: $sha"
+  if ($script:IsDirty) { Write-Host 'dirty tree: stamped name carries the -dirty suffix' }
   Write-Host "stamped: $stamped"
   $script:Head | Set-Content (Join-Path $BuildDir '.release-head') -NoNewline
   $script:StampedDll = $stamped

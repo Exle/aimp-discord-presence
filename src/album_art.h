@@ -101,10 +101,14 @@ std::string BuildCoverArtArchiveUrl(const std::string& mbid);
 // Cover Art Archive cover for a release MBID (`/release/<mbid>/front-500`).
 // Returns an empty string when `mbid` is not a UUID.
 std::string BuildCoverArtArchiveReleaseUrl(const std::string& mbid);
-// Discogs database search (keyless metadata; search rows carry no images, so a
-// second `GET /releases/<id>` follows). Returns an empty string when there is
-// nothing to query.
+// Discogs database search (authenticated with the optional `DiscogsToken`;
+// search rows carry no images, so a second `GET /releases/<id>` follows).
+// Returns an empty string when there is nothing to query.
 std::string BuildDiscogsSearchUrl(const std::string& artist, const std::string& album);
+// "Authorization: Discogs token=<token>" for a valid token; "" when the token
+// is empty or contains characters outside [A-Za-z0-9] after trimming
+// surrounding whitespace (also rejects CR/LF header injection).
+std::string BuildDiscogsAuthorizationHeader(const std::string& token);
 // Discogs release detail for `release_id`. Returns an empty string when the id
 // is not all digits, so a malformed search response cannot inject a path.
 std::string BuildDiscogsReleaseUrl(const std::string& release_id);
@@ -202,6 +206,10 @@ class Resolver {
   // When disabled no network request is ever made; requests resolve to "".
   void SetOnlineEnabled(bool enabled);
 
+  // Optional Discogs personal access token (UTF-8). Empty or invalid keeps
+  // the Discogs provider out of the chain; the value is never logged.
+  void SetDiscogsToken(std::string token);
+
   void SetCallback(Callback callback);
 
   // Diagnostics: one concise line per online lookup decision (requested,
@@ -266,6 +274,7 @@ class Resolver {
   std::condition_variable wake_;
   std::atomic<bool> stopping_{false};
   bool online_ = true;
+  std::string discogs_token_;
 
   bool has_request_ = false;
   uint64_t generation_ = 0;

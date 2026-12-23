@@ -69,12 +69,31 @@ Install).
 
 ### Tests
 
-The offline payload tests build as a separate `payload_tests` target and are
-registered with CTest. They need no network, AIMP, or Discord client:
+The offline tests build as separate CMake targets (`payload_tests`,
+`album_art_tests`, `cover_publisher_tests`) and are registered with CTest.
+They need no network, AIMP, or Discord client:
 
 ```powershell
 ctest --test-dir build -C Release --output-on-failure
 ```
+
+### Release build (`scripts/build-release.ps1`)
+
+The release script builds Release, runs the full CTest registry
+(`ctest --test-dir build -C Release --output-on-failure --no-tests=error`),
+and stamps the DLL as
+`aimp_discordPresence-<major>.<minor>.<release>.<commit-count>-<short-sha>.dll`.
+Tests run through CTest rather than a hardcoded exe list, so a new
+`add_test` target is exercised by release builds with no script edit.
+
+The script refuses to stamp from a dirty working tree: if
+`git status --porcelain` is non-empty it stops before building and names
+the entry count. Ignored outputs (`build/`, `output/`, `*.obj`) do not
+trip the guard. For a local throwaway build from uncommitted work, pass
+`-AllowDirty`: the script warns and stamps
+`aimp_discordPresence-<version>-<short-sha>-dirty.dll` instead, so a dirty
+build can never overwrite the clean stamp of the same commit. Pass
+`-Clean` to delete `build/` before configuring.
 
 ## Configuration
 
@@ -92,10 +111,11 @@ find the Profile folder location in AIMP's settings.)
 | `ApplicationID` | integer | Discord application ID used to publish the presence. The default is the shared upstream ID. You may substitute your own ID (create one in the [Discord developer portal](https://discord.com/developers/applications)). |
 | `Timestamp` | bool | Show playback timestamps. `0` = elapsed time, `1` = remaining time. |
 | `UseAlbumArt` | bool | Use the album art as the large image. `0` = off, `1` = on. |
-| `UseAlbumArtOnline` | bool | Allow **network** album-art lookups (Deezer album search, then iTunes album search, then MusicBrainz release-group with release fallback + Cover Art Archive, then Wikipedia pageimages, then Discogs search → release). `0` = never go online; the card keeps the plugin's built-in placeholder image. `1` = allow online lookups. An empty album tag is resolved from the track title first (Deezer track search, then iTunes song search). |
+| `UseAlbumArtOnline` | bool | Allow **network** album-art lookups (Deezer album search, then iTunes album search, then MusicBrainz release-group with release fallback + Cover Art Archive, then Wikipedia pageimages, then Discogs search → release). Every provider is keyless except Discogs, which needs `DiscogsToken`; with no token that tier is skipped. `0` = never go online; the card keeps the plugin's built-in placeholder image. `1` = allow online lookups. An empty album tag is resolved from the track title first (Deezer track search, then iTunes song search). |
 | `LocalCover`, `CoverCache` | bool, string | Publish the track's own (offline) cover so Discord can fetch the real artwork. `LocalCover`: `0` = off, `1` = on (default); a published cover is used only after the upload proves retrievable. The local image is uploaded through a host chain — Google Drive (only when `DriveClientId` and `DriveClientSecret` are both set), then catbox, uguu, then litterbox — and a host failure falls through to the online lookup, never straight to the placeholder. `CoverCache`: optional file that remembers published cover URLs by image hash. Empty (the default) resolves to `cover-cache.txt` beside the plugin DLL; a bare filename resolves there too, an absolute path is used as given. |
 | `CoverHost` | `auto` / `drive` / `keyless` | Which host publishes the covers. `auto` (the default) uses Drive when `DriveClientId` and `DriveClientSecret` are both set, otherwise the keyless hosts; `drive` and `keyless` pin the preference, and the keyless hosts always remain the last resort. Case-insensitive, and any other value is read as `auto`. |
 | `DriveClientId`, `DriveClientSecret` | string, string | Your Google OAuth **Desktop app** client ID and matching client secret. Empty (the default) keeps Drive out of the chain entirely — the setup lives in [docs/GUIDE.md](GUIDE.md). The secret is sent only to Google's token endpoint; it is never logged or cached. Old GitHub cover keys left in an existing config are ignored without error: GitHub cover storage is unwired and Drive is the only permanent host. |
+| `DiscogsToken` | string | Optional Discogs personal access token, generated at [discogs.com/settings/developers](https://www.discogs.com/settings/developers). Empty (the default) or invalid keeps the Discogs lookup out of the chain entirely; every other online provider stays keyless. The token is sent only as an `Authorization` header over HTTPS to `api.discogs.com`; it is never logged and never put in a URL. Stored in plaintext in this file like the Drive secret — revoke it in Developer Settings if it leaks, and keep placeholders only in examples. |
 | `StatusDisplayType` | int | What the member-list status text shows: `0` = app name, `1` = **artist** (the `state` line), `2` = **track title** (the `details` line). Default: `2`. |
 | `Name` | string | Application name shown above the activity card. Default: `Music`. Truncated to 128 characters; an empty value omits the field. |
 | `Details` | string | Template for line 2 of the card. Default: `{title}`. An empty expansion falls back to the artist, then to `AIMP`, so the line is never blank. |
@@ -151,7 +171,8 @@ Timestamp=1
 UseAlbumArt=1
 
 ; Allow network album-art lookups (Deezer album, iTunes album, MusicBrainz + Cover
-; Art Archive, Wikipedia, Discogs). 0 = always use the offline asset. Default: 1
+; Art Archive, Wikipedia, Discogs). Discogs also needs DiscogsToken below; empty
+; skips only that tier. 0 = always use the offline asset. Default: 1
 UseAlbumArtOnline=1
 
 ; Permanent cover host: your own Google Drive (setup in docs/GUIDE.md).
@@ -160,6 +181,11 @@ UseAlbumArtOnline=1
 CoverHost=auto
 DriveClientId=1234567890-abc123.apps.googleusercontent.com
 DriveClientSecret=GOCSPX-xxxxxxxxxxxxxxxx
+
+; Optional Discogs personal access token (generate at the Developer Settings page,
+; https://www.discogs.com/settings/developers). Empty (default) skips Discogs.
+; Never commit a real token; placeholders only.
+DiscogsToken=
 
 ; Member-list status text: 0 = app name / 1 = artist / 2 = track title. Default: 2
 StatusDisplayType=2
@@ -201,9 +227,10 @@ enabled and AIMP has been restarted.
 **Album art is missing.**
 The large image is filled from online lookups only when both `UseAlbumArt=1` and
 `UseAlbumArtOnline=1`. If `UseAlbumArtOnline=0`, or the track cannot be matched by
-the keyless providers (Deezer album search, iTunes album search, MusicBrainz
-release-group with release fallback + Cover Art Archive, Wikipedia pageimages,
-Discogs search → release), the card shows the plugin's built-in placeholder image
+the online providers (Deezer album search, iTunes album search, MusicBrainz
+release-group with release fallback + Cover Art Archive, Wikipedia pageimages —
+all keyless — and Discogs search → release, which needs `DiscogsToken`; an empty
+or invalid token skips Discogs), the card shows the plugin's built-in placeholder image
 instead of a real cover. An empty album tag is resolved from the track title
 (Deezer track search, then iTunes song search) before that chain runs.
 

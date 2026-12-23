@@ -354,7 +354,8 @@ WinHttpSessionLease AcquireSession(const std::wstring& host) {
 
 bool HttpRequest(const std::string& url, const wchar_t* method,
                  const std::string& user_agent, bool read_body, std::string* body,
-                 int* status_code) {
+                 int* status_code,
+                 const std::string& extra_headers = std::string()) {
   if (body != nullptr) {
     body->clear();
   }
@@ -400,6 +401,10 @@ bool HttpRequest(const std::string& url, const wchar_t* method,
           if (!user_agent.empty()) {
             header_block = L"User-Agent: ";
             header_block += WidenUtf8(user_agent);
+            header_block += L"\r\n";
+          }
+          if (!extra_headers.empty()) {
+            header_block += WidenUtf8(extra_headers);
             header_block += L"\r\n";
           }
           if (WinHttpSendRequest(request.get(),
@@ -474,8 +479,9 @@ bool HttpRequest(const std::string& url, const wchar_t* method,
 
 bool HttpGet(const std::string& url, std::string* body,
              const std::string& user_agent = std::string(),
-             int* status_code = nullptr) {
-  return HttpRequest(url, L"GET", user_agent, true, body, status_code);
+             int* status_code = nullptr,
+             const std::string& extra_headers = std::string()) {
+  return HttpRequest(url, L"GET", user_agent, true, body, status_code, extra_headers);
 }
 
 bool HttpProbeExists(const std::string& url, const std::string& user_agent,
@@ -866,6 +872,34 @@ std::string BuildDiscogsSearchUrl(const std::string& artist, const std::string& 
   return url;
 }
 
+std::string BuildDiscogsAuthorizationHeader(const std::string& token) {
+  size_t begin = 0;
+  size_t end = token.size();
+  while (begin < end &&
+         std::isspace(static_cast<unsigned char>(token[begin])) != 0) {
+    ++begin;
+  }
+  while (end > begin &&
+         std::isspace(static_cast<unsigned char>(token[end - 1])) != 0) {
+    --end;
+  }
+  if (begin == end) {
+    return std::string();
+  }
+  for (size_t index = begin; index < end; ++index) {
+    const unsigned char value = static_cast<unsigned char>(token[index]);
+    const bool alnum = (value >= 'A' && value <= 'Z') ||
+                       (value >= 'a' && value <= 'z') ||
+                       (value >= '0' && value <= '9');
+    if (!alnum) {
+      return std::string();
+    }
+  }
+  std::string header = "Authorization: Discogs token=";
+  header.append(token, begin, end - begin);
+  return header;
+}
+
 std::string BuildDiscogsReleaseUrl(const std::string& release_id) {
   if (!IsAllDigits(release_id)) {
     return std::string();
@@ -1117,6 +1151,11 @@ void Resolver::SetOnlineEnabled(bool enabled) {
   wake_.notify_all();
 }
 
+void Resolver::SetDiscogsToken(std::string token) {
+  std::lock_guard<std::mutex> lock(mutex_);
+  discogs_token_ = std::move(token);
+}
+
 void Resolver::SetCallback(Callback callback) {
   std::lock_guard<std::mutex> lock(mutex_);
   callback_ = std::move(callback);
@@ -1316,13 +1355,34 @@ std::string Resolver::LookupFromProviderInternal(Provider provider, const std::s
       }
       return std::string();
     }
+    std::string discogs_token;
+    {
+      std::lock_guard<std::mutex> lock(mutex_);
+      discogs_token = discogs_token_;
+    }
+    const std::string auth_header =
+        BuildDiscogsAuthorizationHeader(discogs_token);
+    if (auth_header.empty()) {
+      Log("online-art discogs skipped (no valid DiscogsToken)");
+      if (answered != nullptr) {
+        *answered = true;
+      }
+      return std::string();
+    }
     if (inactive()) { return std::string(); }
     WaitForDiscogsSlot();
     if (inactive()) {
       return std::string();
     }
     std::string body;
-    if (!HttpGet(url, &body, kUserAgent)) {
+    int search_status = 0;
+    if (!HttpGet(url, &body, kUserAgent, &search_status, auth_header)) {
+      if (search_status == 401) {
+        Log("online-art discogs unauthorized (check DiscogsToken)");
+        if (answered != nullptr) {
+          *answered = true;
+        }
+      }
       return std::string();
     }
     if (!SearchResultMatches(body, Provider::kDiscogs, artist, album)) {
@@ -1355,7 +1415,7 @@ std::string Resolver::LookupFromProviderInternal(Provider provider, const std::s
     }
     std::string detail;
     int status = 0;
-    if (!HttpGet(detail_url, &detail, kUserAgent, &status)) {
+    if (!HttpGet(detail_url, &detail, kUserAgent, &status, auth_header)) {
       if (status == 404 && answered != nullptr) {
         *answered = true;
       }

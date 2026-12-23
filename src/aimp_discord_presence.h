@@ -120,6 +120,7 @@ class AimpDiscordPresence :
     std::wstring cover_host = L"auto";
     std::wstring drive_client_id;
     std::wstring drive_client_secret;
+    std::wstring discogs_token;
     int status_display_type = 2;
     std::wstring name = L"Music";
     std::wstring details_template = L"{title}";

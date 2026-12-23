@@ -27,7 +27,8 @@ So the plugin does not "hand Discord a picture". It:
 2. uploads the image bytes somewhere public and gets back an `https://…` URL,
 3. **proves that URL works** — a bare GET with no credentials must answer HTTP 200 with an
    `image/*` content type — and only a URL that passed is ever used,
-4. in parallel, when online lookups are allowed, asks keyless music services for a cover URL
+4. in parallel, when online lookups are allowed, asks online music services (keyless except
+   Discogs, which needs `DiscogsToken`) for a cover URL
    (a published local cover still wins for that track),
 5. if neither produced a URL, the card carries a built-in placeholder image.
 
@@ -121,12 +122,13 @@ settings show you where the Profile folder is) if the file is not there.
 | Key | Type | Default | What it does |
 | --- | --- | --- | --- |
 | `UseAlbumArt` | bool (`0`/`1`) | `1` | Turns the large image on. When off, neither the local cover nor the online result is used, so the card keeps the placeholder — and nothing is uploaded. |
-| `UseAlbumArtOnline` | bool (`0`/`1`) | `1` | Allows the keyless online artwork lookup (Deezer album → iTunes album → MusicBrainz + Cover Art Archive → Wikipedia → Discogs). `0` = never go online. |
+| `UseAlbumArtOnline` | bool (`0`/`1`) | `1` | Allows the online artwork lookup (Deezer album → iTunes album → MusicBrainz + Cover Art Archive → Wikipedia → Discogs). Every provider is keyless except Discogs, which needs `DiscogsToken` (below); with no token that tier is skipped. `0` = never go online. |
 | `LocalCover` | bool (`0`/`1`) | `1` | Publishes the track's own cover (embedded art or sidecar file) to an upload host so Discord can fetch it. |
 | `CoverCache` | string | empty → `cover-cache.txt` beside the DLL | File that remembers published URLs by image hash. A bare filename resolves next to the plugin DLL; an absolute path is used as given. |
 | `CoverHost` | `auto` / `drive` / `keyless` | `auto` | Which host publishes the covers. `auto` uses Drive when `DriveClientId` and `DriveClientSecret` are both set, otherwise the keyless hosts; `drive` and `keyless` pin the preference, and the keyless hosts always remain the last resort. Case-insensitive, and any other value is read as `auto`. |
 | `DriveClientId` | string | empty | Your Google OAuth **Desktop app** client ID. Empty keeps Drive out of the chain entirely — the setup is in section 4. |
 | `DriveClientSecret` | string | empty | The matching client secret (`GOCSPX-…`). Stored in plaintext in this file, like any other key here. |
+| `DiscogsToken` | string | empty | Optional Discogs personal access token, generated at [discogs.com/settings/developers](https://www.discogs.com/settings/developers). Empty keeps the Discogs lookup out of the chain entirely — every other online provider stays keyless. The token is sent only as an `Authorization` header over HTTPS to `api.discogs.com`, never in a URL and never logged. Stored in plaintext in this file, like the Drive secret; revoke or regenerate it in Developer Settings if it leaks. Examples use placeholders only — never paste a real token into a guide, an issue, a chat, or a commit. |
 | `DebugLog` | string | empty (off) | Optional log file for the IPC frames and the cover layer/host decisions. This is the file you read when a cover does not appear. |
 
 Old GitHub cover keys left in an existing config from a previous version are ignored
@@ -182,7 +184,7 @@ All four are the same layer: a host failure moves to the next host, and a host f
 skips the online layer — it simply means this track has no published local cover, so the
 online URL (when one was found) is shown instead of a blank card.
 
-The online lookup is a separate, also keyless chain. It runs when `UseAlbumArt=1` and
+The online lookup is a separate chain; every provider in it is keyless except Discogs. It runs when `UseAlbumArt=1` and
 `UseAlbumArtOnline=1`, in parallel with the local publish, and a published local cover for
 the same track takes precedence over its result. Tried in order, first guarded hit wins:
 
@@ -192,9 +194,9 @@ the same track takes precedence over its result. Tried in order, first guarded h
 | 2 | `itunes.apple.com` | Album search for artist + album (artwork upscaled to 600×600) |
 | 3 | `musicbrainz.org` → `coverartarchive.org` | Release-group search for an MBID, then the front cover; on a miss the release search is tried, then the release cover (`/release/<mbid>/front-500`) |
 | 4 | `wikipedia.org` | Page images (`generator=search`, thumbnails at 600 px) for the release, with an exact-title guard |
-| 5 | `discogs.com` | Database search, then `GET /releases/<id>` for the first release image |
+| 5 | `discogs.com` | Database search, then `GET /releases/<id>` for the first release image. Needs `DiscogsToken`; empty or invalid skips this tier |
 
-No API keys, accounts or application registration are involved anywhere in this chain. Every
+No API keys, accounts or application registration are involved anywhere in this chain except Discogs, which since its API change rejects unauthenticated calls: set `DiscogsToken` to a personal access token from [discogs.com/settings/developers](https://www.discogs.com/settings/developers) to enable it, or leave it empty and this tier is skipped. The token goes only in an `Authorization` header over HTTPS to `api.discogs.com` — never in a URL, never in the log — and it is stored in plaintext in this file like the Drive secret, so revoke it in Developer Settings if it leaks. Every
 hit passes an identity guard (requested artist + album must agree with the hit, ignoring
 case, punctuation and whitespace), and a rejected hit falls through to the next provider.
 Deezer and iTunes run together in a first tier and win whenever either hits; only when both

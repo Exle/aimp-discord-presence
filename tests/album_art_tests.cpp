@@ -110,6 +110,32 @@ void TestUrlBuilders() {
   Check(AlbumArt::BuildDiscogsReleaseUrl("abc").empty(),
         "discogs release url rejects a non-numeric id");
 
+  Check(AlbumArt::BuildDiscogsAuthorizationHeader("").empty(),
+        "discogs auth header is empty for an empty token");
+  Check(AlbumArt::BuildDiscogsAuthorizationHeader("abcxyz123456") ==
+            "Authorization: Discogs token=abcxyz123456",
+        "discogs auth header matches the documented token form");
+  Check(AlbumArt::BuildDiscogsAuthorizationHeader("  abc123  ") ==
+            "Authorization: Discogs token=abc123",
+        "discogs auth header trims surrounding whitespace");
+  Check(AlbumArt::BuildDiscogsAuthorizationHeader("\tabc123\n") ==
+            "Authorization: Discogs token=abc123",
+        "discogs auth header trims tab and newline at the edges");
+  Check(AlbumArt::BuildDiscogsAuthorizationHeader("abc\r\nX-Evil: 1").empty(),
+        "discogs auth header rejects CRLF injection");
+  Check(AlbumArt::BuildDiscogsAuthorizationHeader("abc def").empty(),
+        "discogs auth header rejects an interior space");
+  Check(AlbumArt::BuildDiscogsAuthorizationHeader("abc\"def").empty(),
+        "discogs auth header rejects a quote");
+  Check(AlbumArt::BuildDiscogsAuthorizationHeader("abc,def").empty(),
+        "discogs auth header rejects a comma");
+  Check(AlbumArt::BuildDiscogsAuthorizationHeader(std::string("abc\xC3\xA9" "def")).empty(),
+        "discogs auth header rejects non-ASCII bytes");
+  Check(AlbumArt::BuildDiscogsAuthorizationHeader(std::string("abc\x01" "def")).empty(),
+        "discogs auth header rejects a control character");
+  Check(!Contains(discogs, "token="),
+        "discogs search url never carries the token");
+
   const std::string all_urls = deezer + deezer_track + itunes + itunes_song + mb_group +
                                mb_release + wiki + discogs;
   Check(!Contains(all_urls, "theaudiodb"), "no builder touches TheAudioDB");

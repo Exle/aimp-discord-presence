@@ -227,6 +227,7 @@ bool AimpDiscordPresence::Load() {
       });
   album_art_->SetLogger([this](const std::string& line) { LogCover(line); });
   album_art_->SetOnlineEnabled(settings.use_albumart_online);
+  album_art_->SetDiscogsToken(Utils::ToString(settings.discogs_token));
 
   client_->EnsureConnected();
   RefreshPresence(true);
@@ -241,6 +242,7 @@ void AimpDiscordPresence::LoadConfig() {
   LoadConfigValue(config, L"DiscordPresence\\Timestamp", &settings.timestamp);
   LoadConfigValue(config, L"DiscordPresence\\UseAlbumArt", &settings.use_albumart);
   LoadConfigValue(config, L"DiscordPresence\\UseAlbumArtOnline", &settings.use_albumart_online);
+  LoadConfigValue(config, L"DiscordPresence\\DiscogsToken", &settings.discogs_token);
   LoadConfigValue(config, L"DiscordPresence\\LocalCover", &settings.local_cover);
   LoadConfigValue(config, L"DiscordPresence\\CoverCache", &settings.cover_cache);
   LoadConfigValue(config, L"DiscordPresence\\CoverHost", &settings.cover_host);

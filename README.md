@@ -21,7 +21,7 @@
 
 AIMP has no built-in Discord Rich Presence. This plugin publishes the playing track to your Discord profile the way Spotify does: artist, song and artwork, with optional playback time and configurable badges.
 
-- **Album art from every layer.** Embedded art, a local sidecar and a keyless online lookup are tried in order.
+- **Album art from every layer.** Embedded art, a local sidecar and an online lookup are tried in order. The online providers are keyless except Discogs, which uses an optional personal token (`DiscogsToken`).
 - **A Spotify-shaped card.** The presence shows *Listening to* AIMP with the artwork and track detail.
 - **Self-reconnecting.** A dropped connection is retried without restarting AIMP.
 - **Config without a window.** Every knob lives in AIMP's ini file, so there is no second UI to learn.
@@ -49,7 +49,7 @@ There is no settings window. Settings live in AIMP's config file, `Profile/AIMP.
 | --- | --- | --- |
 | `UseAlbumArt` | `1` | Use the large image for album art. |
 | `LocalCover` | `1` | Publish your own local cover so Discord can fetch it. |
-| `UseAlbumArtOnline` | `1` | Keyless online artwork lookup. |
+| `UseAlbumArtOnline` | `1` | Online artwork lookup (keyless except Discogs). |
 | `CoverHost` | `auto` | `auto`, `drive` (your Google Drive) or `keyless` (anonymous hosts only). |
 | `ThrottleMs` | `4000` | Floor between updates, under Discord's five-per-20-seconds cap. |
 | `DebugLog` | unset | Write a log such as `discord.log` with the art layers tried. |

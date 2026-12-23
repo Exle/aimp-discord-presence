@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- Optional `DiscogsToken` personal access token for the Discogs artwork
+  lookup. Discogs now rejects unauthenticated API calls, so the Discogs tier
+  is skipped when the token is empty or invalid. The token is sent only as an
+  `Authorization` header over HTTPS to `api.discogs.com` and is never logged.
+  All other online providers remain keyless.
+
 ## [2.2.2] - 2026-12-13
 
 The recon-swarm hardening pass over the presence pipeline (PR #23): Discord
