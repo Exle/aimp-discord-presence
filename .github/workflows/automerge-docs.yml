@@ -1,14 +1,5 @@
 name: automerge-docs
 
-# Docs-only pull requests can land without a human waiting on them. The file
-# list is re-derived from the GitHub API -- never from a checkout of untrusted
-# PR code -- and only *.md, docs/ and LICEN[CS]E paths qualify. A code file
-# anywhere in the diff leaves the check neutral (success) and the PR for a
-# human; nothing merges.
-#
-# The merge is armed, not forced: `gh pr merge --auto --squash` hands the PR to
-# GitHub's native auto-merge, which still waits for every required check and
-# every required review before it squashes. A red gate never lands here.
 on:
   pull_request:
     types: [opened, synchronize, reopened, labeled, ready_for_review]

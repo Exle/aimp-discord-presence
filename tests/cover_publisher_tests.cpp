@@ -1,4 +1,3 @@
-
 #include "../src/cover_publisher.cpp"
 
 #include "../src/album_art.h"
@@ -42,7 +41,6 @@ std::wstring CacheDirectoryFromArgs(int argc, char** argv) {
   return directory;
 }
 
-
 void TestUrlShape() {
   Check(LooksLikeUploadUrl("https://litter.catbox.moe/abc123.png"), "accept png url");
   Check(LooksLikeUploadUrl("https://litter.catbox.moe/a1b2c3.jpg"), "accept jpg url");
@@ -58,7 +56,6 @@ void TestUrlShape() {
   Check(!LooksLikeUploadUrl("https://litter.catbox.moe/abc123.png?x=1"), "reject query string");
   Check(!LooksLikeUploadUrl("https://litter.catbox.moe.evil.test/abc123.png"), "reject other host");
 }
-
 
 void TestClassifier() {
   const std::string url = "https://litter.catbox.moe/abc123.png";
@@ -137,7 +134,6 @@ void TestClassifier() {
   Check(!forbidden.ok && forbidden.reason == "http-403", "403 -> failure named by status");
 }
 
-
 void TestMultipartArithmetic() {
   Check(kTotalTimeoutMs <= 10000,
         "the per-operation transport budget is bounded so a hung host cannot stall the chain");
@@ -174,7 +170,6 @@ void TestMultipartArithmetic() {
             unknown.find("Content-Type: application/octet-stream\r\n") != std::string::npos,
         "unknown mime keeps a truthful filename and content type");
 }
-
 
 void TestHostList() {
   CoverPublisher::ConfigureAuth("", "");
@@ -222,7 +217,6 @@ void TestHostList() {
   Check(ConfiguredHostCount() == 3, "resetting the hosts restores the keyless chain");
 }
 
-
 void TestMultipartShapes() {
   const std::vector<unsigned char> image(64, 0x2a);
   const std::string boundary = "----testboundary";
@@ -262,7 +256,6 @@ void TestMultipartShapes() {
         "uguu body carries the image bytes");
 }
 
-
 void TestCentreSquareCrop() {
   const CompressionPlan wide = PlanCompression(1000, 800, 5 * 1024 * 1024);
   Check(wide.reencode && wide.width == 512 && wide.height == 512,
@@ -280,7 +273,6 @@ void TestCentreSquareCrop() {
   Check(square_heavy.reencode && square_heavy.width == 512 && square_heavy.height == 512,
         "an already-square image over 256 KB re-encodes in place at 512");
 }
-
 
 void TestLegacyAuthIgnored() {
   CoverPublisher::ConfigureDrive("", "", "");
@@ -339,7 +331,6 @@ void TestNoGitHubHost() {
   CoverPublisher::ConfigureHost("auto");
 }
 
-
 void TestCatboxHost() {
   Check(std::wstring(kBaseUploadHosts[0].host) == L"catbox.moe" &&
             std::wstring(kBaseUploadHosts[0].path) == L"/user/api.php" &&
@@ -370,7 +361,6 @@ void TestCatboxHost() {
   Check(!wrong_host.ok, "a litterbox url is not accepted for the catbox host");
   Check(LooksLikeUploadUrl(catbox_url), "the catbox url is a recognised upload url");
 }
-
 
 void TestDriveSecretNeverLeaks() {
   g_log_lines.clear();
@@ -406,7 +396,6 @@ void TestDriveSecretNeverLeaks() {
   CoverPublisher::ConfigureHost("auto");
 }
 
-
 void TestHostFailureDoesNotSkipLayers() {
   using PresenceLayout::CoverLayer;
   using PresenceLayout::ResolveCoverLayer;
@@ -437,7 +426,6 @@ void TestBoundary() {
   }
   Check(alphabet_only, "boundary only uses boundary-safe characters");
 }
-
 
 void TestAlbumIdentityKeys() {
   const std::string artist = "ZWE1HVNDXR Feat yatashigang";
@@ -482,7 +470,6 @@ void TestAlbumIdentityKeys() {
         "a real album's cover cannot be applied to an album-less file");
 }
 
-
 void TestCoverFallbackChain() {
   const std::string artist = "ZWE1HVNDXR Feat yatashigang";
   const std::string album = "LOVELY BASTARDS";
@@ -525,7 +512,6 @@ void TestCoverFallbackChain() {
   Check(local_win != "aimp" && online_win != "aimp" && empty != "aimp",
         "chain: literal aimp is never the resolved image");
 }
-
 
 void TestCardLargeImagePlaceholder() {
   using PresenceLayout::kTransparentLargeImageUrl;
@@ -580,7 +566,6 @@ void TestCardLargeImagePlaceholder() {
         "card: no input combination leaves the image field empty");
 }
 
-
 void TestCoverLayerOrder() {
   using PresenceLayout::CoverLayer;
   using PresenceLayout::ResolveCoverLayer;
@@ -606,8 +591,8 @@ void TestCoverLayerOrder() {
   Check(ResolveCoverLayer("", "", "") == CoverLayer::kNoImage,
         "layer 4: no image only when embedded, sidecar and online all failed");
 
-  const std::string embedded_failed = "";   // extracted but upload failed
-  const std::string sidecar_failed = "";    // sidecar found but upload failed
+  const std::string embedded_failed = "";
+  const std::string sidecar_failed = "";
   Check(ResolveCoverLayer(embedded_failed, sidecar_failed, online) ==
             CoverLayer::kOnlineKeyless,
         "layer order: a failed local publish falls through to online, not no-image");
@@ -639,7 +624,6 @@ void TestCoverLayerOrder() {
         "layer order: an empty artist still suppresses the request");
 }
 
-
 void TestPublishPendingNotBlank() {
   using PresenceLayout::CoverLayer;
   using PresenceLayout::ResolveCoverLayer;
@@ -660,7 +644,6 @@ void TestPublishPendingNotBlank() {
   Check(!after_publish.empty() && after_publish != resolved_pending,
         "pending: a landed local url is a change the card applies");
 }
-
 
 void TestOnlineRungDecision() {
   const std::string artist = "Daft Punk";
@@ -741,7 +724,6 @@ void TestOnlineRungDecision() {
         "online rung: another album's resolved url is never applied");
 }
 
-
 void TestAlbumlessOnlineRung() {
   const std::string artist = "Daft Punk";
   const std::string file_a = "D:\\music\\untitled one.flac";
@@ -799,7 +781,6 @@ void TestAlbumlessOnlineRung() {
         "albumless: a url resolved for another file's key is not adopted");
 }
 
-
 void TestSha256() {
   const std::vector<unsigned char> abc = {'a', 'b', 'c'};
   Check(Sha256Hex(abc) == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
@@ -818,7 +799,6 @@ void TestSha256() {
   Check(Sha256Hex(image_a) == Sha256Hex(image_a), "cache key is stable for the same bytes");
   Check(Sha256Hex(image_a) != Sha256Hex(image_b), "cache key differs for different bytes");
 }
-
 
 void TestCompressionPlan() {
   const CompressionPlan large = PlanCompression(2000, 1500, 5 * 1024 * 1024);
@@ -849,7 +829,6 @@ void TestCompressionPlan() {
   const CompressionPlan unknown = PlanCompression(0, 0, 1024);
   Check(!unknown.reencode && unknown.width == 0 && unknown.height == 0, "unknown dimensions are left alone");
 }
-
 
 std::vector<unsigned char> EncodeTestPng(UINT width, UINT height, bool noise) {
   std::vector<unsigned char> pixels(static_cast<size_t>(width) * height * 4);
@@ -1068,7 +1047,6 @@ void TestCompressionPreparation() {
         "pixel cap mismatch: the cache key hashes the actual bytes, never the descriptor sha");
 }
 
-
 std::vector<std::wstring> Names(std::initializer_list<const wchar_t*> items) {
   std::vector<std::wstring> names;
   for (const wchar_t* item : items) {
@@ -1182,7 +1160,6 @@ void TestSidecarSelection() {
         "sidecar regression: the named failing case has no image in its own folder");
 }
 
-
 void TestSidecarByteCap() {
   wchar_t temp_path[MAX_PATH] = {};
   const DWORD temp_length = GetTempPathW(MAX_PATH, temp_path);
@@ -1212,7 +1189,6 @@ void TestSidecarByteCap() {
   DeleteFileW(path.c_str());
 }
 
-
 void TestCache(const std::wstring& directory) {
   CreateDirectoryW(directory.c_str(), nullptr);
   const std::wstring path = directory + L"\\cover-publisher-cache.txt";
@@ -1234,7 +1210,7 @@ void TestCache(const std::wstring& directory) {
   Check(hit.ok && hit.url == url, "cache hit returns the stored url");
   Check(FileExists(path), "store writes the cache file");
 
-  CoverPublisher::Configure(cache_path);  // reload from disk
+  CoverPublisher::Configure(cache_path);
   Check(CacheLookup(key, now, &hit) && hit.url == url, "cache survives a reload from disk");
 
   const std::string other_key = Sha256Hex(std::vector<unsigned char>{'o', 't', 'h', 'e', 'r'});
@@ -1261,7 +1237,6 @@ void TestCache(const std::wstring& directory) {
   DeleteFileW(path.c_str());
   RemoveDirectoryW(directory.c_str());
 }
-
 
 void TestCachedUrlPlan() {
   const std::string uguu_url = "https://n.uguu.se/nUoxUKCo.png";
@@ -1323,7 +1298,6 @@ void TestCachedUrlPlan() {
   CoverPublisher::ConfigureHost("auto");
   Check(!DriveUploadActive(), "plan: no credentials -> drive inactive");
 }
-
 
 void TestDrivePkce() {
   Check(PkceCodeChallenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk") ==
@@ -1659,7 +1633,6 @@ void TestCoverHostSelection() {
   Check(ConfiguredHostCount() == 3, "policy: resetting every host restores the keyless chain");
 }
 
-
 void TestDrivePermissionClassification() {
   Check(ClassifyDrivePermission(200, "") == DrivePermissionVerdict::kGranted,
         "permission: 200 is a fresh grant");
@@ -1699,7 +1672,6 @@ void TestDrivePermissionClassification() {
   Check(ClassifyDrivePermission(500, "") == DrivePermissionVerdict::kRejected,
         "permission: a 5xx is rejected");
 }
-
 
 void TestCacheUpgradePolicy() {
   const std::vector<PermanentHost> keyless = PlanCacheUpgrade(CoverHostPolicy::kKeyless, true);
@@ -1746,7 +1718,6 @@ void TestCacheUpgradePolicy() {
         "upgrade policy: with no credentials the live chain offers no upgrade host");
 }
 
-
 void TestConsentDeadline() {
   Check(RemainingMillis(1000, 250) == 750, "deadline: the remaining budget is exact");
   Check(RemainingMillis(1000, 999) == 1, "deadline: the last millisecond remains a millisecond");
@@ -1775,7 +1746,6 @@ void TestConsentDeadline() {
             static_cast<long long>(kDriveConsentWindowMs),
         "deadline: a fresh deadline is exactly the window away");
 }
-
 
 void TestHostConfigLine() {
   HostConfigSummary auto_all;
@@ -1857,7 +1827,6 @@ void TestHostConfigLine() {
   CoverPublisher::ConfigureHost("auto");
 }
 
-
 void TestCacheHitHost(const std::wstring& directory) {
   const std::string legacy_name(64, 'a');
   const std::string legacy_url =
@@ -1896,7 +1865,6 @@ void TestCacheHitHost(const std::wstring& directory) {
   DeleteFileW(path.c_str());
   RemoveDirectoryW(directory.c_str());
 }
-
 
 void TestLegacyCacheEntryReplaced(const std::wstring& directory) {
   CreateDirectoryW(directory.c_str(), nullptr);
@@ -1943,9 +1911,8 @@ void TestLegacyCacheEntryReplaced(const std::wstring& directory) {
   RemoveDirectoryW(directory.c_str());
 }
 
-
 void TestConsentWaitDecision() {
-  const long long deadline = 120000;  // an absolute budget in milliseconds
+  const long long deadline = 120000;
 
   bool kept_waiting = true;
   for (long long now = 0; now < deadline; now += static_cast<long long>(kDriveConsentPollMs)) {
@@ -1975,7 +1942,6 @@ void TestConsentWaitDecision() {
   Check(DecideConsentStep(-1, false, 0, deadline) == ConsentStep::kKeepWaiting,
         "consent wait: a select error is not a connection and keeps waiting");
 }
-
 
 bool IsClosedSetConsentToken(const std::string& token) {
   return token == "access_denied" || token == "invalid_scope" || token == "invalid_request" ||
@@ -2287,7 +2253,7 @@ void TestPresenceUpdateGateRace() {
   }
 }
 
-}  // namespace
+}
 
 int main(int argc, char** argv) {
   const std::wstring directory = CacheDirectoryFromArgs(argc, argv);

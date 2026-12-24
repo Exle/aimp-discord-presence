@@ -1,0 +1,59 @@
+name: release
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        fetch-depth: 0
+        persist-credentials: false
+
+    - name: Setup Git for submodule access
+      run: |
+        git config --global url."https://${{ secrets.GITHUB_TOKEN }}:x-oauth-basic@github.com/".insteadOf "https://github.com/"
+        git submodule update --init --recursive
+
+    - name: Configure CMake
+      run: cmake -B ${{github.workspace}}/build -A x64 -DAUTOVERSIONING=ON
+
+    - name: Build
+      run: cmake --build ${{github.workspace}}/build --config Release
+
+    - name: Test
+      run: ctest --test-dir build -C Release --output-on-failure --no-tests=error
+
+    - name: Publish fixed-tag release
+      shell: pwsh
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        $ErrorActionPreference = 'Stop'
+        $PSNativeCommandUseErrorActionPreference = $false
+        $tag = 'aimp-discord-presence'
+        $dll = Join-Path $PWD 'output/Release/aimp_discordPresence/x64/aimp_discordPresence.dll'
+        if (-not (Test-Path $dll)) { throw "expected DLL missing: $dll" }
+        $hash = (Get-FileHash $dll -Algorithm SHA256).Hash.ToLowerInvariant()
+        $shaFile = "$dll.sha256"
+        Set-Content -Path $shaFile -Value "$hash  aimp_discordPresence.dll" -NoNewline
+        $short = (git rev-parse --short HEAD).Trim()
+        $date = (Get-Date -AsUTC -Format 'yyyy-MM-dd')
+        $body = "Latest build of AIMP Discord Presence from main.`n`nCommit: $short`nDate: $date`nDownload aimp_discordPresence.dll (Windows x64, for AIMP's Plugins folder)."
+        gh release view $tag --repo $env:GITHUB_REPOSITORY *> $null
+        if ($LASTEXITCODE -eq 0) {
+          gh release upload $tag $dll $shaFile --repo $env:GITHUB_REPOSITORY --clobber
+          if ($LASTEXITCODE -ne 0) { throw "gh release upload failed: $LASTEXITCODE" }
+          gh release edit $tag --repo $env:GITHUB_REPOSITORY --title 'AIMP Discord Presence' --notes $body
+          if ($LASTEXITCODE -ne 0) { throw "gh release edit failed: $LASTEXITCODE" }
+        } else {
+          gh release create $tag $dll $shaFile --repo $env:GITHUB_REPOSITORY --title 'AIMP Discord Presence' --notes $body
+          if ($LASTEXITCODE -ne 0) { throw "gh release create failed: $LASTEXITCODE" }
+        }

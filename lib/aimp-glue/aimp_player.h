@@ -1,4 +1,3 @@
-
 #ifndef AIMP_GLUE_AIMP_PLAYER_H_
 #define AIMP_GLUE_AIMP_PLAYER_H_
 
@@ -62,8 +61,8 @@ class Player {
   IAIMPServicePlayer* service_ = nullptr;
 };
 
-}  // namespace Service
-}  // namespace Player
-}  // namespace Aimp
+}
+}
+}
 
-#endif  // AIMP_GLUE_AIMP_PLAYER_H_
+#endif

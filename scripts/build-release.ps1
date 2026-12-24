@@ -4,8 +4,6 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-# Native stderr (cmake progress lines) must not become a terminating error.
-# PS 7.3+ honours this preference; PS 5.1 has no such variable and ignores it.
 $PSNativeCommandUseErrorActionPreference = $false
 $Repo = Split-Path -Parent $PSScriptRoot
 Set-Location $Repo
@@ -78,9 +76,6 @@ Invoke-Phase 'build' {
 }
 
 Invoke-Phase 'test' {
-  # Tests run through the CTest registry, the same registry CI uses.
-  # No hardcoded exe list: every add_test target runs here, and
-  # --no-tests=error fails the phase if the registry is empty.
   & ctest --test-dir $BuildDir -C Release --output-on-failure --no-tests=error
   Assert-Ok 'ctest (Release)'
 }

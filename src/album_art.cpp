@@ -508,7 +508,7 @@ bool HttpProbeExists(const std::string& url, const std::string& user_agent,
   return get_ok && get_status == 200;
 }
 
-}  // namespace
+}
 
 std::string BuildAlbumKey(const std::string& artist, const std::string& album,
                           const std::string& file_path) {
@@ -733,7 +733,7 @@ bool IsAllDigits(const std::string& value) {
   return true;
 }
 
-}  // namespace
+}
 
 std::string BuildDeezerSearchUrl(const std::string& artist, const std::string& album) {
   const std::string terms = album.empty() ? artist : artist + " " + album;
@@ -2066,4 +2066,4 @@ void Resolver::Shutdown() {
   }
 }
 
-}  // namespace AlbumArt
+}

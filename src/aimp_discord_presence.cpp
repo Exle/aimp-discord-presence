@@ -147,7 +147,7 @@ std::string ResolveCoverStatePath(const std::string& cover_cache_path) {
   return cover_cache_path.substr(0, separator + 1) + "drive-token.txt";
 }
 
-}  // namespace
+}
 
 __declspec(dllexport) HRESULT WINAPI AIMPPluginGetHeader(void** Header) {
   *Header = new AimpDiscordPresence();

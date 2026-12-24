@@ -1,4 +1,3 @@
-
 #include <windows.h>
 #include <unknwn.h>
 
@@ -18,7 +17,6 @@ namespace Aimp {
 
 namespace {
 
-
 std::atomic<IAIMPCore*> g_core{nullptr};
 
 struct HookEntry {
@@ -35,7 +33,6 @@ std::vector<HookEntry>& HookList() {
   static std::vector<HookEntry> hooks;
   return hooks;
 }
-
 
 class ScopedString {
  public:
@@ -85,7 +82,7 @@ std::wstring ToWString(IAIMPString* string) {
   return std::wstring(data, static_cast<size_t>(length));
 }
 
-}  // namespace
+}
 
 namespace Detail {
 
@@ -232,8 +229,7 @@ void ConfigSet(IAIMPServiceConfig* service, const std::wstring& key, bool value)
   ConfigSet(service, key, value ? 1 : 0);
 }
 
-
-}  // namespace Detail
+}
 
 namespace {
 
@@ -280,7 +276,7 @@ class MessageHook final : public IAIMPMessageHook {
   std::function<void(DWORD, int, void*, HRESULT*)> callback_;
 };
 
-}  // namespace
+}
 
 namespace Detail {
 
@@ -300,7 +296,7 @@ void HookRegister(IAIMPServiceMessageDispatcher* service, int event,
   HookList().push_back(HookEntry{service, hook});
 }
 
-}  // namespace Detail
+}
 
 namespace Core {
 namespace Service {
@@ -332,8 +328,8 @@ Config::~Config() {
   }
 }
 
-}  // namespace Service
-}  // namespace Core
+}
+}
 
 namespace Messages {
 namespace Service {
@@ -364,8 +360,8 @@ void MessageDispatcher::UnhookAll() {
   }
 }
 
-}  // namespace Service
-}  // namespace Messages
+}
+}
 
 HRESULT WINAPI Plugin::Initialize(IAIMPCore* Core) {
   Detail::SetCore(Core);
@@ -382,4 +378,4 @@ HRESULT WINAPI Plugin::Finalize() {
   return unloaded ? S_OK : E_FAIL;
 }
 
-}  // namespace Aimp
+}

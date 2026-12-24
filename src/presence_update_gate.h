@@ -30,15 +30,9 @@ class PresenceUpdateGate {
  public:
   enum class Decision { Skip, Hold, Send };
 
-  // Absolute ceiling for any hold; the placeholder is published at the latest
-  // on the first tick at or after now + kHoldMs.
   static constexpr uint64_t kHoldMs = 3000;
-  // Wait with no history to learn from (one tick holds, the next sends).
   static constexpr uint64_t kDefaultHoldMs = 1500;
-  // Floor for a learned wait: one tick.
   static constexpr uint64_t kMinHoldMs = 1000;
-  // Rapid-skip target: the previous track lasted less than
-  // kRapidSkipThresholdMs, so the next wait targets one tick.
   static constexpr uint64_t kRapidSkipHoldMs = 1000;
   static constexpr uint64_t kRapidSkipThresholdMs = 1500;
   static constexpr size_t kMaxSamples = 8;
@@ -54,8 +48,6 @@ class PresenceUpdateGate {
     has_last_start_ = false;
   }
 
-  // Predicted wait for a NEW track starting at `now_ms`, given history and a
-  // rapid-skip cap. Pure observation: changes no state.
   uint64_t PredictedBudgetMs(uint64_t now_ms) const {
     uint64_t budget = kDefaultHoldMs;
     if (!samples_.empty()) {
@@ -70,13 +62,6 @@ class PresenceUpdateGate {
     return budget;
   }
 
-  // New or same-track presence request. `file_empty` is ReadTrackInfo().file
-  // being empty; `artwork_ready` is whether the card already carries a real
-  // cover (a cached local URL or an already-resolved image, never the
-  // transparent placeholder); `has_cover_source_pending` is false when no
-  // cover lookup can still resolve (artwork disabled, empty artist with no
-  // local art, and no upload in flight), in which case holding is pointless.
-  // `now_ms` is monotonic milliseconds.
   Decision OnTrack(const std::string& track_key, bool file_empty,
                    bool artwork_ready, uint64_t now_ms,
                    bool has_cover_source_pending = true) {
@@ -126,10 +111,6 @@ class PresenceUpdateGate {
     return Decision::Send;
   }
 
-  // A cover resolved while a card is held: records the track-start-to-cover
-  // sample, then publishes once. No-op (Send, no sample) when nothing is
-  // held, so callers may invoke it unconditionally after ApplyPendingArtwork()
-  // reports a change.
   Decision OnArtworkReady(uint64_t now_ms) {
     if (!has_pending_) {
       return Decision::Send;
@@ -141,8 +122,6 @@ class PresenceUpdateGate {
     return Decision::Send;
   }
 
-  // A definitive empty lookup or failed publish while held: publishes the
-  // placeholder now instead of waiting out the budget. Records no sample.
   Decision OnDefinitiveMiss(uint64_t now_ms) {
     (void)now_ms;
     if (!has_pending_) {
@@ -153,9 +132,6 @@ class PresenceUpdateGate {
     return Decision::Send;
   }
 
-  // Late cover that landed after the deadline Send (same track, no longer
-  // held): learns the slow sample so the next budget grows. Records nothing
-  // when there is no track start to measure from.
   void NoteLateCover(uint64_t now_ms) {
     if (!has_last_start_) {
       return;
@@ -165,8 +141,6 @@ class PresenceUpdateGate {
     RecordSample(elapsed);
   }
 
-  // Periodic release poll (the every-second position tick): publishes once
-  // the deadline passes, holds before it. No-op (Send) when nothing is held.
   Decision OnTick(uint64_t now_ms) {
     if (!has_pending_) {
       return Decision::Send;
@@ -185,28 +159,15 @@ class PresenceUpdateGate {
   const std::string& pending_key() const { return pending_key_; }
   size_t sample_count() const { return samples_.size(); }
 
-  // Snapshot for the per-tick cover-source decision. Pure data: the plugin
-  // fills it from its mutex-guarded slots, then asks CoverSourcePending, so a
-  // cover that completes between the artwork poll and the pending check is
-  // never misread as a miss.
   struct CoverSourceState {
-    // Local upload queued/running for the current image.
     bool local_pending = false;
-    // Finished local result ready but not yet applied for the current image.
     bool local_result_pending = false;
     bool online_requested = false;
-    // Whether the online resolver has answered the current album key.
     bool online_key_matches = false;
-    // Whether that answer carries a URL (empty means definitive miss).
     bool online_url_nonempty = false;
-    // Whether the card already carries a real cover (applied).
     bool cover_ready = false;
   };
 
-  // True while a cover for the current track can still resolve. A ready cover
-  // already on the card is never pending; a ready-but-unapplied local result
-  // and an arrived-but-unapplied online URL are pending (hold, do not send
-  // the placeholder); a matching key with an empty URL is the definitive miss.
   static bool CoverSourcePending(const CoverSourceState& state) {
     if (state.cover_ready) {
       return false;
@@ -265,4 +226,4 @@ class PresenceUpdateGate {
   std::vector<uint64_t> samples_;
 };
 
-#endif  // AIMPDISCORDPRESENCE_SRC_PRESENCE_UPDATE_GATE_H_
+#endif

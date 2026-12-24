@@ -1,4 +1,3 @@
-
 #ifndef AIMP_GLUE_AIMP_MESSAGES_H_
 #define AIMP_GLUE_AIMP_MESSAGES_H_
 
@@ -18,7 +17,7 @@ namespace Detail {
 void HookRegister(IAIMPServiceMessageDispatcher* service, int event,
                   const std::function<void(DWORD, int, void*, HRESULT*)>& callback);
 
-}  // namespace Detail
+}
 
 namespace Messages {
 
@@ -26,24 +25,21 @@ namespace Events {
 
 const int kPlayerState = AIMP_MSG_EVENT_PLAYER_STATE;
 const int kPropertyValue = AIMP_MSG_EVENT_PROPERTY_VALUE;
-// Fires every second by timer while a track plays; unlike the position
-// property's AIMP_MSG_EVENT_PROPERTY_VALUE, which only fires when the user
-// changes the position (see apiMessages.h).
 const int kPlayerUpdatePosition = AIMP_MSG_EVENT_PLAYER_UPDATE_POSITION;
 
 namespace Stream {
 namespace Start {
 const int kSubtrack = AIMP_MSG_EVENT_STREAM_START_SUBTRACK;
-}  // namespace Start
-}  // namespace Stream
+}
+}
 
-}  // namespace Events
+}
 
 namespace Properties {
 namespace Player {
 const int kPosition = AIMP_MSG_PROPERTY_PLAYER_POSITION;
-}  // namespace Player
-}  // namespace Properties
+}
+}
 
 namespace Service {
 
@@ -70,10 +66,10 @@ class MessageDispatcher {
   IAIMPServiceMessageDispatcher* service_ = nullptr;
 };
 
-}  // namespace Service
+}
 
-}  // namespace Messages
+}
 
-}  // namespace Aimp
+}
 
-#endif  // AIMP_GLUE_AIMP_MESSAGES_H_
+#endif

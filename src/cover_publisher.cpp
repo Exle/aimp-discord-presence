@@ -65,7 +65,6 @@ using CoverPublisher::Result;
 
 void EmitLog(const std::string& line);
 
-
 constexpr DWORD kTotalTimeoutMs = 6000;
 constexpr DWORD kRetryBackoffMs = 500;
 constexpr DWORD kMaxResponseBytes = 64 * 1024;
@@ -102,9 +101,9 @@ enum class UploadShape {
 };
 
 struct UploadHost {
-  std::wstring name;   // log marker, e.g. "litter.catbox.moe"
-  std::wstring host;   // for WinHttpConnect
-  std::wstring path;   // request target, query string included
+  std::wstring name;
+  std::wstring host;
+  std::wstring path;
   UploadShape shape;
 };
 
@@ -216,7 +215,7 @@ std::string DriveUnavailableReason(bool client_id, bool client_secret, bool stat
 struct HostConfigSummary {
   CoverHostPolicy policy = CoverHostPolicy::kAuto;
   bool drive_usable = false;
-  std::string drive_reason;   // why Drive is unusable; empty when usable
+  std::string drive_reason;
 };
 
 std::string FormatHostConfigLine(const HostConfigSummary& summary) {
@@ -346,9 +345,9 @@ bool IsLegacyGitHubCachedUrl(const std::string& url) {
 }
 
 enum class CachedUrlAction {
-  kUse,  // durable (Drive) or unknown shape: answer the hit
+  kUse,
   kUpgradeToPermanent,
-  kRevalidate,  // ephemeral or legacy URL, no permanent host: health-check, re-publish if dead
+  kRevalidate,
 };
 
 CachedUrlAction PlanCachedUrl(const std::string& url, bool permanent_active) {
@@ -385,7 +384,6 @@ const char* FilenameForMime(const std::string& mime) {
   }
   return "cover.bin";
 }
-
 
 std::string MultipartPrefix(const std::string& boundary, const std::string& mime,
                             UploadShape shape) {
@@ -432,7 +430,6 @@ std::string BuildMultipartBody(const std::string& boundary, const std::string& m
   return body;
 }
 
-
 std::string DriveMultipartContentType(const std::string& boundary) {
   return "multipart/related; boundary=" + boundary;
 }
@@ -472,7 +469,6 @@ std::string MakeBoundary() {
   }
   return boundary;
 }
-
 
 Result ClassifyUploadResponse(DWORD status, const std::string& body,
                               UploadShape shape = UploadShape::kLitterbox) {
@@ -527,7 +523,6 @@ std::string ExtractJsonStringField(const std::string& json, const std::string& k
   }
   return value;
 }
-
 
 bool LooksLikeDriveFileId(const std::string& id) {
   if (id.size() < 10 || id.size() > 200) {
@@ -627,10 +622,10 @@ std::string BuildDriveFolderMetadataForTag(const std::string& folder_name, const
 std::string BuildDrivePermissionMetadata() { return "{\"role\":\"reader\",\"type\":\"anyone\"}"; }
 
 enum class DrivePermissionVerdict {
-  kGranted,        // 200/201: the grant was created now
-  kAlreadyShared,  // 409, or a 4xx (other than 400/403) whose body says it exists
-  kDenied,         // 403: the API refused to share (org policy, sharing disabled)
-  kRejected,       // 400 and every other status: a malformed request or a fault
+  kGranted,
+  kAlreadyShared,
+  kDenied,
+  kRejected,
 };
 
 bool BodySaysPermissionExists(const std::string& body) {
@@ -664,12 +659,9 @@ DrivePermissionVerdict ClassifyDrivePermission(DWORD status, const std::string& 
   return DrivePermissionVerdict::kRejected;
 }
 
-
-// SHA-256 via BCrypt, mirroring local_art.cpp: the hand-rolled transform this
-// replaced produced identical digests (pinned by known-answer vectors).
 bool Sha256Digest(const unsigned char* data, size_t length, unsigned char digest[32]) {
   if (length > 0xffffffffULL) {
-    return false;  // BCryptHashData takes a ULONG byte count
+    return false;
   }
   BCRYPT_ALG_HANDLE algorithm = nullptr;
   if (BCryptOpenAlgorithmProvider(&algorithm, BCRYPT_SHA256_ALGORITHM, nullptr, 0) < 0) {
@@ -786,7 +778,6 @@ std::string BuildDriveAuthUrl(const std::string& client_id, const std::string& r
   return url;
 }
 
-
 struct CompressionPlan {
   bool reencode = false;
   UINT width = 0;
@@ -813,9 +804,9 @@ CompressionPlan PlanCompression(UINT width, UINT height, size_t byte_size) {
 bool IsCacheKey(const std::string& key);
 
 struct PreparedImage {
-  std::vector<unsigned char> bytes;  // exactly what gets uploaded
-  std::string mime;                  // announces those bytes
-  std::string note;                  // one-line size/dimension record for the log
+  std::vector<unsigned char> bytes;
+  std::string mime;
+  std::string note;
   bool reencoded = false;
   bool pixel_cap_exceeded = false;
   std::string cache_key;
@@ -1158,10 +1149,9 @@ std::string UploadCacheKey(const PreparedImage& image) {
   return image.cache_key.empty() ? Sha256Hex(image.bytes) : image.cache_key;
 }
 
-
 struct CacheEntry {
   bool ok = false;
-  std::string payload;  // URL when ok, failure reason otherwise
+  std::string payload;
   long long expires_at = 0;
 };
 
@@ -1551,7 +1541,7 @@ void SaveCacheLocked() {
     content += FormatCacheLine(item.first, item.second);
     content += "\n";
   }
-  WriteWholeFile(g_cache_path, content);  // best effort: unwritable paths degrade to memory only
+  WriteWholeFile(g_cache_path, content);
 }
 
 bool CacheLookup(const std::string& key, long long now, Result* out) {
@@ -1602,7 +1592,6 @@ void CacheStore(const std::string& key, const Result& result, long long now) {
   SaveCacheLocked();
 }
 
-
 struct DriveState {
   std::string refresh_token;
   std::string folder_id;
@@ -1634,7 +1623,7 @@ bool ParseDriveStatePlain(const std::string& content, DriveState* state) {
     if (!line.empty() && line[0] != '#') {
       const size_t equals = line.find('=');
       if (equals == std::string::npos || equals == 0) {
-        return false;  // a line that is not key=value: corrupt
+        return false;
       }
       const std::string key = line.substr(0, equals);
       const std::string value = line.substr(equals + 1);
@@ -1652,7 +1641,7 @@ bool ParseDriveStatePlain(const std::string& content, DriveState* state) {
           }
         }
       } else {
-        return false;  // an unknown key means this is not our file
+        return false;
       }
     }
     if (end == std::string::npos) {
@@ -1727,7 +1716,6 @@ bool SaveDriveState(const std::string& path, const DriveState& state) {
   }
   return WriteWholeFileSecure(path, formatted);
 }
-
 
 class WinHttpHandle {
  public:
@@ -1856,7 +1844,7 @@ ReadOutcome ReadResponseBody(HINTERNET request, const Deadline& deadline, std::s
   for (;;) {
     if (deadline.Expired()) {
       outcome.tag = "read-timeout";
-      outcome.error = ERROR_WINHTTP_TIMEOUT;  // our own budget ran out
+      outcome.error = ERROR_WINHTTP_TIMEOUT;
       return outcome;
     }
     DWORD available = 0;
@@ -1954,7 +1942,6 @@ UploadAttempt UploadMultipartBody(const UploadHost& upload_host, const std::stri
   }
   return AttemptResult(ClassifyUploadResponse(status, response, upload_host.shape));
 }
-
 
 struct DriveConfig {
   std::string client_id;
@@ -2112,7 +2099,6 @@ std::atomic<bool> g_publish_abort{false};
 bool PublishAborted() { return g_publish_abort.load(); }
 std::atomic<long long> g_drive_consent_failed_at{0};
 
-
 bool EnsureWinsock(std::string* reason) {
   static std::once_flag once;
   static bool started = false;
@@ -2189,9 +2175,8 @@ std::string ConsentPage(const char* message) {
 struct ConsentCallback {
   bool ok = false;
   std::string code;
-  std::string error;  // "cancelled", "timeout", "unexpected-request", or Google's error code
+  std::string error;
 };
-
 
 long long NowMillis() {
   return static_cast<long long>(std::chrono::duration_cast<std::chrono::milliseconds>(
@@ -2289,9 +2274,9 @@ ConsentCallback WaitForConsentCallback(SOCKET listener, const std::string& expec
         DecideConsentStep(ready, g_drive_consent_cancel.load(), NowMillis(), deadline_ms);
     if (step == ConsentStep::kKeepWaiting) {
       if (ready < 0) {
-        Sleep(kDriveConsentPollMs);  // a select error must not spin the worker
+        Sleep(kDriveConsentPollMs);
       }
-      continue;  // a poll tick or a spurious wakeup: nothing has been consumed
+      continue;
     }
     if (step == ConsentStep::kCancelled) {
       callback.error = "cancelled";
@@ -2303,7 +2288,7 @@ ConsentCallback WaitForConsentCallback(SOCKET listener, const std::string& expec
     }
     SocketHandle client(accept(listener, nullptr, nullptr));
     if (!client.valid()) {
-      continue;  // the connection died before accept: no client was served
+      continue;
     }
     ++accepted;
 
@@ -2311,7 +2296,7 @@ ConsentCallback WaitForConsentCallback(SOCKET listener, const std::string& expec
         ReceiveSliceMillis(deadline_ms, NowMillis(), kDriveReceiveTimeoutMs);
     if (receive_ms <= 0) {
       callback.error = "timeout";
-      return callback;  // the client socket is closed by the guard
+      return callback;
     }
     DWORD receive_timeout = static_cast<DWORD>(receive_ms);
     setsockopt(client.get(), SOL_SOCKET, SO_RCVTIMEO,
@@ -2330,7 +2315,7 @@ ConsentCallback WaitForConsentCallback(SOCKET listener, const std::string& expec
       }
       const int received = recv(client.get(), buffer, static_cast<int>(sizeof(buffer)), 0);
       if (received <= 0) {
-        break;  // closed, or the receive timeout fired: drop this connection
+        break;
       }
       request.append(buffer, static_cast<size_t>(received));
       if (request.find("\r\n\r\n") != std::string::npos ||
@@ -2343,7 +2328,7 @@ ConsentCallback WaitForConsentCallback(SOCKET listener, const std::string& expec
       return callback;
     }
     if (request.find("\r\n\r\n") == std::string::npos) {
-      continue;  // a silent preconnect or a truncated request: drop it, keep waiting
+      continue;
     }
 
     const LoopbackParams params = ParseLoopbackTarget(RequestTarget(request));
@@ -2356,7 +2341,7 @@ ConsentCallback WaitForConsentCallback(SOCKET listener, const std::string& expec
                               : "Authorization was not granted. You can close this tab.")
             : waiting_page;
     send(client.get(), page.data(), static_cast<int>(page.size()), 0);
-    client.Reset();  // close before answering, so the browser's page is complete
+    client.Reset();
 
     if (answers_this_consent) {
       ++answering;
@@ -2390,7 +2375,7 @@ bool RunDriveConsent(const DriveConfig& config, DriveState* state, std::string* 
   sockaddr_in address = {};
   address.sin_family = AF_INET;
   address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-  address.sin_port = 0;  // ephemeral port, chosen by the OS
+  address.sin_port = 0;
   bool listening =
       bind(listener.get(), reinterpret_cast<const sockaddr*>(&address), sizeof(address)) == 0 &&
       listen(listener.get(), 1) == 0;
@@ -2405,7 +2390,7 @@ bool RunDriveConsent(const DriveConfig& config, DriveState* state, std::string* 
   }
   if (!listening) {
     *reason = "consent-listen-failed";
-    return false;  // the socket is closed by the guard
+    return false;
   }
 
   const std::string redirect_uri = "http://127.0.0.1:" + std::to_string(port) + "/";
@@ -2423,7 +2408,7 @@ bool RunDriveConsent(const DriveConfig& config, DriveState* state, std::string* 
 
   const ConsentCallback callback =
       WaitForConsentCallback(listener.get(), oauth_state, consent_deadline_ms);
-  listener.Reset();  // stop listening before the token exchange
+  listener.Reset();
   if (!callback.ok) {
     *reason = callback.error.empty() ? std::string("consent-failed") : "consent-" + callback.error;
     EmitLog("local-cover drive auth=declined reason=" + *reason);
@@ -2455,7 +2440,7 @@ bool RunDriveConsent(const DriveConfig& config, DriveState* state, std::string* 
   }
   DriveState consented;
   consented.refresh_token = grant.refresh_token;
-  consented.folder_id = state->folder_id;  // a re-consent keeps the known folder
+  consented.folder_id = state->folder_id;
   consented.folder_tag = state->folder_tag;
   if (!SaveDriveState(config.state_path, consented)) {
     EmitLog("local-cover drive auth=consented state=unwritten");
@@ -2759,7 +2744,7 @@ bool EnsureDriveFolder(const DriveConfig& config, const std::string& access_toke
             std::to_string(permission.status));
   }
 
-  SaveDriveFolderId(config, id, folder_tag);  // best effort: the memory cache survives the session
+  SaveDriveFolderId(config, id, folder_tag);
   {
     std::lock_guard<std::mutex> lock(g_drive_session_mutex);
     g_drive_folder_id = id;
@@ -3072,8 +3057,7 @@ Result PublishException(const std::vector<unsigned char>& image_bytes, const cha
   return result;
 }
 
-}  // namespace
-
+}
 
 namespace CoverPublisher {
 
@@ -3236,7 +3220,7 @@ Result Publish(const std::vector<unsigned char>& image_bytes, const char* mime,
         result = outcome.result;
         break;
       }
-      result = outcome.result;  // last failure names the final host
+      result = outcome.result;
     }
     if (!result.ok && PublishAborted()) {
       Result aborted = Failure("aborted");
@@ -3271,4 +3255,4 @@ void ClearCache() {
   }
 }
 
-}  // namespace CoverPublisher
+}

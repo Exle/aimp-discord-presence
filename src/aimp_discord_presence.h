@@ -51,8 +51,6 @@ class AimpDiscordPresence :
   void Notification(int id, IUnknown* data) override;
   void ShowSettings(HWND parent_wnd) override;
 
-  // Routes a diagnostic line to the DebugLog client. Public so the publisher's
-  // plain-function-pointer log hook can forward here without an instance.
   void LogCover(const std::string& line);
 
  private:
@@ -207,4 +205,4 @@ class AimpDiscordPresence :
   int64_t desired_at_seconds_ = 0;
 };
 
-#endif  // AIMPDISCORDPRESENCE_SRC_AIMP_DISCORD_PRESENCE_H_
+#endif

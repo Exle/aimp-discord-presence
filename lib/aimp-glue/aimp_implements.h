@@ -1,4 +1,3 @@
-
 #ifndef AIMP_GLUE_AIMP_IMPLEMENTS_H_
 #define AIMP_GLUE_AIMP_IMPLEMENTS_H_
 
@@ -12,20 +11,14 @@ namespace Aimp {
 
 namespace Detail {
 
-// Detects whether an interface wrapper publishes a real interface id.
-// IAIMPPlugin has no IID in the AIMP SDK (plugins are handed to AIMP through
-// the AIMPPluginGetHeader export), so the Aimp::Plugin wrapper deliberately
-// does not declare iid() and is skipped by QueryInterface instead of having a
-// fabricated GUID invented for it.
 template <typename TInterface, typename = void>
 struct HasIID : std::false_type {};
 
 template <typename TInterface>
 struct HasIID<TInterface, std::void_t<decltype(TInterface::iid())>> : std::true_type {};
 
-}  // namespace Detail
+}
 
-// Reference counted implementation of one or more AIMP extension interfaces.
 template <typename... TInterfaces>
 class Implements : public TInterfaces... {
  public:
@@ -74,6 +67,6 @@ class Implements : public TInterfaces... {
   LONG reference_count_ = 1;
 };
 
-}  // namespace Aimp
+}
 
-#endif  // AIMP_GLUE_AIMP_IMPLEMENTS_H_
+#endif

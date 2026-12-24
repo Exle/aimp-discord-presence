@@ -169,7 +169,7 @@ bool IsImageExtension(const std::wstring& lower_extension) {
          lower_extension == L"png" || lower_extension == L"bmp";
 }
 
-}  // namespace
+}
 
 namespace LocalArt {
 
@@ -325,4 +325,4 @@ Result LoadSidecarBytes(const std::wstring& path) {
   return result;
 }
 
-}  // namespace LocalArt
+}

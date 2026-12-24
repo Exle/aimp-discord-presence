@@ -1,4 +1,3 @@
-
 #include "../src/album_art.h"
 
 #include <cstdio>
@@ -21,7 +20,6 @@ void Check(bool condition, const std::string& label) {
 bool Contains(const std::string& haystack, const std::string& needle) {
   return haystack.find(needle) != std::string::npos;
 }
-
 
 void TestUrlBuilders() {
   const std::string deezer =
@@ -145,7 +143,6 @@ void TestUrlBuilders() {
   Check(!Contains(all_urls, "archive.org"), "no builder touches Internet Archive");
 }
 
-
 void TestExtractors() {
   const std::string deezer_body =
       "{\"data\":[{\"title\":\"Random Access Memories\",\"artist\":{\"name\":\"Daft Punk\"},"
@@ -234,7 +231,6 @@ void TestExtractors() {
             .empty(),
         "mb release answer is not an image url");
 }
-
 
 void TestGuards() {
   const std::string deezer_ok =
@@ -345,7 +341,6 @@ void TestGuards() {
         "unicode guard rejects an Arabic album by a different artist");
 }
 
-
 bool IsNewHostUrl(const std::string& url) {
   if (url.find("upload.wikimedia.org") != std::string::npos ||
       url.find("thumb.wikimedia.org") != std::string::npos ||
@@ -431,7 +426,7 @@ int RunLive() {
   return ok ? 0 : 1;
 }
 
-}  // namespace
+}
 
 int main(int argc, char** argv) {
   if (argc > 1 && argv[1] != nullptr && std::string(argv[1]) == "--live") {

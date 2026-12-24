@@ -1,4 +1,3 @@
-
 #ifndef AIMP_GLUE_AIMP_CORE_H_
 #define AIMP_GLUE_AIMP_CORE_H_
 
@@ -15,8 +14,6 @@ namespace Aimp {
 
 namespace Detail {
 
-// The IAIMPCore pointer handed to IAIMPPlugin::Initialize. Owned by AIMP, kept
-// only for the lifetime of the plugin (set in Initialize, cleared in Finalize).
 IAIMPCore* GetCore();
 void SetCore(IAIMPCore* core);
 
@@ -34,8 +31,6 @@ TService* QueryService(const IID& iid) {
   return service;
 }
 
-// Typed config access. Returns true only when the value was read successfully,
-// matching the plugin's "read, and write the default when the read fails" flow.
 bool ConfigGet(IAIMPServiceConfig* service, const std::wstring& key, bool* value);
 bool ConfigGet(IAIMPServiceConfig* service, const std::wstring& key, int* value);
 bool ConfigGet(IAIMPServiceConfig* service, const std::wstring& key, int64_t* value);
@@ -46,7 +41,7 @@ void ConfigSet(IAIMPServiceConfig* service, const std::wstring& key, int value);
 void ConfigSet(IAIMPServiceConfig* service, const std::wstring& key, int64_t value);
 void ConfigSet(IAIMPServiceConfig* service, const std::wstring& key, const std::wstring& value);
 
-}  // namespace Detail
+}
 
 namespace Core {
 namespace Service {
@@ -74,9 +69,9 @@ class Config {
   IAIMPServiceConfig* service_ = nullptr;
 };
 
-}  // namespace Service
-}  // namespace Core
+}
+}
 
-}  // namespace Aimp
+}
 
-#endif  // AIMP_GLUE_AIMP_CORE_H_
+#endif

@@ -25,8 +25,6 @@
 
 namespace PresenceRateLimit {
 
-// `last_sent_ms` is a monotonic millisecond timestamp; 0 means nothing has been
-// sent yet, which is always allowed. `min_interval_ms` 0 disables the limit.
 inline bool ShouldSendNow(uint64_t now_ms, uint64_t last_sent_ms,
                           uint32_t min_interval_ms) {
   if (min_interval_ms == 0 || last_sent_ms == 0) {
@@ -38,11 +36,6 @@ inline bool ShouldSendNow(uint64_t now_ms, uint64_t last_sent_ms,
   return now_ms - last_sent_ms >= min_interval_ms;
 }
 
-// `ThrottleMs` is expressed in milliseconds. Exactly 0 disables the limit;
-// every other value below the 1000 ms floor — a negative value included — is
-// raised to 1000, which keeps the default (4000) and the configured intent
-// intact while never allowing the five-per-twenty-seconds cap to be approached
-// by mistake. A negative value therefore clamps, it does not disable.
 inline uint32_t NormalizeThrottleMs(int configured_ms) {
   if (configured_ms == 0) {
     return 0;
@@ -53,6 +46,6 @@ inline uint32_t NormalizeThrottleMs(int configured_ms) {
   return static_cast<uint32_t>(configured_ms);
 }
 
-}  // namespace PresenceRateLimit
+}
 
-#endif  // AIMPDISCORDPRESENCE_SRC_PRESENCE_RATE_LIMIT_H_
+#endif

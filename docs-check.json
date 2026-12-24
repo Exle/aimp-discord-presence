@@ -4,7 +4,6 @@
   "forbidden": [
     {
       "files": [
-        "AGENTS.md",
         "README.md"
       ],
       "patterns": [

@@ -1,4 +1,3 @@
-
 #ifndef AIMP_GLUE_AIMP_PLUGIN_H_
 #define AIMP_GLUE_AIMP_PLUGIN_H_
 
@@ -8,8 +7,6 @@
 #include "apiCore.h"
 #include "apiPlugin.h"
 
-// Plugin metadata identifiers, as used by the plugin's GetInfo / GetCategory
-// overrides. They alias the official AIMP constants.
 namespace Info {
 enum {
   kName = AIMP_PLUGIN_INFO_NAME,
@@ -19,21 +16,19 @@ namespace Description {
 enum {
   kShort = AIMP_PLUGIN_INFO_SHORT_DESCRIPTION,
 };
-}  // namespace Description
-}  // namespace Info
+}
+}
 
 namespace Category {
 enum {
   kAddons = AIMP_PLUGIN_CATEGORY_ADDONS,
 };
-}  // namespace Category
+}
 
 namespace Aimp {
 
-// Extension points a plugin implements; forwarded to IAIMPPlugin by Aimp::Plugin.
 class Plugin : public IAIMPPlugin {
  public:
-  // IAIMPPlugin: names are reported before Initialize is ever called.
   PWCHAR WINAPI InfoGet(int Index) override { return GetInfo(Index); }
   DWORD WINAPI InfoGetCategories() override { return GetCategory(); }
   HRESULT WINAPI Initialize(IAIMPCore* Core) override;
@@ -47,8 +42,6 @@ class Plugin : public IAIMPPlugin {
   virtual void Notification(int id, IUnknown* data) = 0;
 };
 
-// The plugin's settings dialog, registered at the same object level as
-// IAIMPPlugin (see the AIMP SDK notes for IAIMPPlugin.SystemNotification).
 class ExternalSettingsDialog : public IAIMPExternalSettingsDialog {
  public:
   static const IID& iid() {
@@ -61,6 +54,6 @@ class ExternalSettingsDialog : public IAIMPExternalSettingsDialog {
   virtual void ShowSettings(HWND parent_wnd) = 0;
 };
 
-}  // namespace Aimp
+}
 
-#endif  // AIMP_GLUE_AIMP_PLUGIN_H_
+#endif

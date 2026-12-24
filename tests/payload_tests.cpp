@@ -1,4 +1,3 @@
-
 #include "../src/discord_ipc.h"
 #include "../src/presence_layout.h"
 #include "../src/presence_rate_limit.h"
@@ -19,7 +18,6 @@ void Check(bool condition, const std::string& label) {
     std::fprintf(stderr, "FAIL: %s\n", label.c_str());
   }
 }
-
 
 bool HasField(const std::string& json, const std::string& key) {
   return json.find("\"" + key + "\":") != std::string::npos;
@@ -62,7 +60,6 @@ size_t CountOccurrences(const std::string& text, const std::string& needle) {
   }
   return count;
 }
-
 
 size_t Utf8SequenceLength(const std::string& text, size_t index) {
   const unsigned char lead = static_cast<unsigned char>(text[index]);
@@ -129,7 +126,6 @@ DiscordIpc::Activity DefaultButtonsActivity() {
   return activity;
 }
 
-
 void TestNameAbsentWhenEmpty() {
   DiscordIpc::Activity activity;
   const std::string json = DiscordIpc::BuildActivityJson(activity);
@@ -147,7 +143,6 @@ void TestNameTruncatedTo128() {
   Check(CodepointCount(name) == 128, "name holds 128 codepoints");
 }
 
-
 void TestTwoButtonsEmitted() {
   const std::string json =
       DiscordIpc::BuildActivityJson(DefaultButtonsActivity());
@@ -157,7 +152,6 @@ void TestTwoButtonsEmitted() {
       "{\"label\":\"Find on YouTube\",\"url\":\"https://music.youtube.com/search?q=\"}";
   Check(ButtonsJson(json) == expected, "two buttons carry label and url in order");
 }
-
 
 void TestButtonWithEmptyUrlOmitted() {
   DiscordIpc::Activity activity = DefaultButtonsActivity();
@@ -199,7 +193,6 @@ void TestSingleButtonArrayShape() {
         "the single-object buttons array has no trailing comma");
 }
 
-
 void TestNonHttpsUrlDropped() {
   DiscordIpc::Activity activity = DefaultButtonsActivity();
   activity.buttons[0].url = "http://insecure.example.com/x";
@@ -213,7 +206,6 @@ void TestNonHttpsUrlDropped() {
   Check(buttons.find("Find on YouTube") != std::string::npos,
         "the https button after it is still emitted");
 }
-
 
 void TestLabelTruncatedTo32() {
   DiscordIpc::Activity activity = DefaultButtonsActivity();
@@ -235,7 +227,6 @@ void TestEmptyLabelFallsBackToListen() {
         "an empty label becomes Listen");
 }
 
-
 void TestUrlTruncatedTo512() {
   DiscordIpc::Activity activity = DefaultButtonsActivity();
   activity.buttons[0].url = "https://example.com/" + std::string(600, 'a');
@@ -246,7 +237,6 @@ void TestUrlTruncatedTo512() {
   Check(url.compare(0, 20, "https://example.com/") == 0,
         "truncated url keeps its https prefix");
 }
-
 
 void TestUtf8TruncationDoesNotSplitCharacter() {
   DiscordIpc::Activity activity = DefaultButtonsActivity();
@@ -262,7 +252,6 @@ void TestUtf8TruncationDoesNotSplitCharacter() {
   Check(label == std::string(31, 'a') + "\xE5\x90\x9B",
         "label ends on a whole CJK codepoint, never a split sequence");
 }
-
 
 void TestExistingFieldsUnchanged() {
   DiscordIpc::Activity activity;
@@ -280,7 +269,7 @@ void TestExistingFieldsUnchanged() {
   const std::string expected =
       R"({"type":2,"details":"lovely","state":"Billie Eilish, Khalid",)"
       R"("timestamps":{"start":100,"end":200},)"
-      R"("assets":{"large_image":"https://example.com/cover.jpg",)"
+      R"("assets":{"large_image":"https:
       R"("small_image":"aimp_play","small_text":"Playing",)"
       R"json("large_text":"lovely (with Khalid)")json"
       R"(},"status_display_type":2})";
@@ -311,7 +300,6 @@ void TestWireFixtureShape() {
   Check(CountOccurrences(ButtonsJson(json), "{\"label\":") == 2,
         "fixture carries both buttons");
 }
-
 
 PresenceLayout::TrackFields SampleFields() {
   PresenceLayout::TrackFields fields;
@@ -396,7 +384,6 @@ void TestTemplateUrlEncodingKeepsLiteralPercent() {
         "RFC 3986 unreserved bytes stay raw");
 }
 
-
 void TestLargeTextRoundTrips() {
   DiscordIpc::Activity activity = DefaultButtonsActivity();
   activity.large_text = "lovely (with Khalid)";
@@ -423,7 +410,6 @@ void TestLargeTextOneCharacterOmitted() {
   Check(!HasField(json, "large_text"),
         "a one-character large_text is omitted, not padded");
 }
-
 
 PresenceLayout::SmallBadgeSettings BadgeSettings() {
   PresenceLayout::SmallBadgeSettings settings;
@@ -484,7 +470,6 @@ void TestSmallTextAbsentWhenRadioTextEmpty() {
   Check(badge.text.empty(), "an empty RadioText leaves no small_text");
 }
 
-
 void TestArtistSeparatorNormalised() {
   Check(PresenceLayout::NormalizeArtistSeparators("Billie Eilish,Khalid") ==
             "Billie Eilish, Khalid",
@@ -502,7 +487,6 @@ void TestArtistSingleValueUntouched() {
   Check(PresenceLayout::NormalizeArtistSeparators("A, B") == "A, B",
         "an already-correct pair is untouched");
 }
-
 
 void TestShouldSendNow() {
   Check(PresenceRateLimit::ShouldSendNow(12345, 0, 4000),
@@ -536,7 +520,6 @@ void TestNormalizeThrottleMs() {
           c.label);
   }
 }
-
 
 PresenceThrottlePlan::Request PlanRequest(bool valid, uint64_t desired_revision,
                                           uint64_t published_revision,
@@ -718,7 +701,6 @@ void TestThrottleGateAfterAction() {
         "a clear does not consume interval budget");
 }
 
-
 void TestDefaultTemplatesProduceTheAlbumTooltip() {
   const PresenceLayout::TrackFields fields = SampleFields();
   const PresenceLayout::TextFields text =
@@ -731,7 +713,7 @@ void TestDefaultTemplatesProduceTheAlbumTooltip() {
         "LargeText={album} fills the cover tooltip with the album");
 }
 
-}  // namespace
+}
 
 int main() {
   TestNameAbsentWhenEmpty();

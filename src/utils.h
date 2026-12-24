@@ -133,4 +133,4 @@ struct Utils {
   }
 };
 
-#endif  // AIMPDISCORDPRESENCE_SRC_UTILS_H_
+#endif

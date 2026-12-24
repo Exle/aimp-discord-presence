@@ -34,7 +34,7 @@ constexpr size_t kMaxInboundBufferBytes = 2 * 1024 * 1024;
 constexpr DWORD kPipeReadChunk = 64 * 1024;
 
 constexpr DWORD kWriteTimeoutMilliseconds = 2000;
-constexpr char kReplacementChar[] = "\xEF\xBF\xBD";  // U+FFFD
+constexpr char kReplacementChar[] = "\xEF\xBF\xBD";
 
 int64_t NowMilliseconds() {
   return std::chrono::duration_cast<std::chrono::milliseconds>(
@@ -134,7 +134,6 @@ constexpr char kDefaultButtonLabel[] = "Listen";
 bool IsPresentButtonUrl(const std::string& url) {
   return url.compare(0, sizeof(kButtonUrlScheme) - 1, kButtonUrlScheme) == 0;
 }
-
 
 bool IsJsonSpace(char value) {
   return value == ' ' || value == '\t' || value == '\r' || value == '\n';
@@ -457,7 +456,7 @@ bool IsValidReadyUserId(const std::string& user_id) {
   return true;
 }
 
-}  // namespace
+}
 
 std::string EscapeJsonString(const std::string& utf8) {
   static const char* kHexDigits = "0123456789abcdef";
@@ -565,7 +564,7 @@ std::string BuildActivityJson(const Activity& activity) {
   AppendOptionalTextField(assets, "large_text", activity.large_text);
   if (!assets.empty()) {
     json += ",\"assets\":{";
-    json += assets.substr(1);  // drop the leading comma the helpers prepend
+    json += assets.substr(1);
     json += "}";
   }
 
@@ -663,7 +662,6 @@ std::string FlavourFromEndpoint(const std::string& endpoint) {
   return "unknown";
 }
 
-
 Session::Session(std::string application_id, int64_t pid)
     : application_id_(std::move(application_id)), pid_(pid) {}
 
@@ -742,7 +740,7 @@ Session::Inbound Session::OnInbound(uint32_t opcode, const std::string& payload)
   if (opcode == kOpcodePing) {
     OutboundFrame pong;
     pong.opcode = kOpcodePong;
-    pong.payload = payload;  // the PONG carries the same payload back
+    pong.payload = payload;
     result.replies.push_back(pong);
     result.recognized = true;
     return result;
@@ -852,7 +850,6 @@ Session::Inbound Session::OnInbound(uint32_t opcode, const std::string& payload)
 
   return result;
 }
-
 
 Client::Client(const std::string& application_id)
     : application_id_(application_id),
@@ -1284,7 +1281,7 @@ bool Client::ProcessInbound() {
     }
     const size_t payload_offset = offset + kFrameHeaderSize;
     if (inbound_buffer_.size() - payload_offset < static_cast<size_t>(length)) {
-      break;  // the rest of the frame has not arrived yet
+      break;
     }
 
     const std::string payload = inbound_buffer_.substr(payload_offset, length);
@@ -1520,4 +1517,4 @@ void Client::WorkerMain() {
   Disconnect("worker stopped", 0);
 }
 
-}  // namespace DiscordIpc
+}

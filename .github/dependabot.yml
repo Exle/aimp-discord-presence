@@ -1,12 +1,3 @@
-# Dependabot version updates.
-#
-# Actions only. The build is CMake over C++ sources plus one git submodule and
-# has no package manifest, so `github-actions` is the only ecosystem here with
-# anything to update. There is no dependency file for Dependabot to read.
-#
-# On a fork this file alone does not start updates: Settings > Advanced
-# Security > "Dependabot version updates" must also be enabled once.
-
 version: 2
 updates:
   - package-ecosystem: "github-actions"

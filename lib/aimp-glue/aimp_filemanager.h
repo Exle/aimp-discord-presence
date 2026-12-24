@@ -1,4 +1,3 @@
-
 #ifndef AIMP_GLUE_AIMP_FILEMANAGER_H_
 #define AIMP_GLUE_AIMP_FILEMANAGER_H_
 
@@ -14,11 +13,9 @@ namespace Aimp {
 
 namespace Detail {
 
-// Reads an IAIMPString valued property as std::wstring. Returns an empty
-// string when the property or the file info itself is unavailable.
 std::wstring FileInfoGetString(IAIMPFileInfo* info, int property_id);
 
-}  // namespace Detail
+}
 
 namespace FileManager {
 
@@ -29,8 +26,6 @@ class FileInfo {
       kTitle = AIMP_FILEINFO_PROPID_TITLE,
       kArtist = AIMP_FILEINFO_PROPID_ARTIST,
       kAlbum = AIMP_FILEINFO_PROPID_ALBUM,
-      // DATE is the year/date tag AIMP exposes; it is a string ("2004" or a
-      // full date), so the plugin substitutes it verbatim.
       kDate = AIMP_FILEINFO_PROPID_DATE,
       kGenre = AIMP_FILEINFO_PROPID_GENRE,
       kFileName = AIMP_FILEINFO_PROPID_FILENAME,
@@ -81,7 +76,6 @@ class FileInfo {
   template <typename T>
   T Get(int property_id) const;
 
-  // The raw SDK object, for callers that hand it to another AIMP service.
   IAIMPFileInfo* get() const { return info_; }
 
  private:
@@ -93,8 +87,8 @@ inline std::wstring FileInfo::Get<std::wstring>(int property_id) const {
   return Detail::FileInfoGetString(info_, property_id);
 }
 
-}  // namespace FileManager
+}
 
-}  // namespace Aimp
+}
 
-#endif  // AIMP_GLUE_AIMP_FILEMANAGER_H_
+#endif

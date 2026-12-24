@@ -53,8 +53,6 @@ target_include_directories( ${TARGET_NAME} PUBLIC
 
 target_link_libraries( ${TARGET_NAME} PRIVATE winhttp )
 
-# Release size: /O1 (min size) + /GL and /LTCG (whole-program), DLL target only.
-# /Gw, /Gy and explicit /OPT:REF,ICF each measured 0 B; dropped (Gale report).
 target_compile_options( ${TARGET_NAME} PRIVATE
   $<$<CONFIG:Release>:/O1>
   $<$<CONFIG:Release>:/GL>
