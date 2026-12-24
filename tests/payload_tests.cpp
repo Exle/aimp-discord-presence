@@ -269,7 +269,7 @@ void TestExistingFieldsUnchanged() {
   const std::string expected =
       R"({"type":2,"details":"lovely","state":"Billie Eilish, Khalid",)"
       R"("timestamps":{"start":100,"end":200},)"
-      R"("assets":{"large_image":"https:
+      R"("assets":{"large_image":"https://example.com/cover.jpg",)"
       R"("small_image":"aimp_play","small_text":"Playing",)"
       R"json("large_text":"lovely (with Khalid)")json"
       R"(},"status_display_type":2})";
