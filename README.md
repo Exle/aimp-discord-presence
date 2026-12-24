@@ -1,41 +1,48 @@
-# AIMP - Discord Presence
+> Fork of [Exle/aimp-discord-presence](https://github.com/Exle/aimp-discord-presence).
+> This fork publishes the fixed `aimp-discord-presence` release described below.
 
-<p align="center">
-  <img src=".github/aimp-discord-312.png">
-</p>
+# AIMP Discord Presence
 
-Plugin for [AIMP](https://aimp.ru/) that changes the status of Discord, depending on what you are listening to.
+Shows what AIMP is playing — artist, track and matched album art — as a Discord Rich Presence.
 
-## Installation
+![Presence preview](docs/preview/presence-preview.png)
 
-1. In AIMP, go to Settings >> Plugins.
-2. Click on the "Install" button and select the archive with the plugin.
-3. Switch on the Discord Presence plugin.
-4. In Discord, go to Settings >> Activity Privacy, enable "Share detected activity with others".
+## Install
 
-## Settings
-When closing AIMP, the plugin settings will be added to the configuration file ``Profile/AIMP.ini``. You can find the Profile folder in AIMP settings.
+1. Download `aimp_discordPresence.dll` from the [Releases page](https://github.com/nathwn12/aimp-discord-presence/releases) (always the fixed `aimp-discord-presence` release), or build it yourself — see [docs/BUILDING.md](docs/BUILDING.md).
+2. Put the DLL in AIMP's plugin folder (`<AIMP install dir>\Plugins\aimp_discordPresence\`) or use **Settings ▸ Plugins ▸ Install**.
+3. Enable the plugin in **Settings ▸ Plugins**, restart AIMP, and play a track.
 
-**AIMP must be closed to edit ``Profile/AIMP.ini``.**
+Requirements: Windows x64, the 64-bit AIMP desktop build, and the Discord desktop app running with activity sharing on (**Settings ▸ Activity Privacy ▸ "Share your detected activities with others"**).
 
-Default:
-```ini
-[DiscordPresence]
-ApplicationID=429559336982020107
-Timestamp=0 ; (0 - elapsed time / 1 - time remaining | Default: 0)
-UseAlbumArt=1
-State.PlayImage=aimp_play
-State.PauseImage=aimp_pause
-State.RadioImage=https://raw.githubusercontent.com/Exle/aimp-discord-presence/main/.github/aimp_icons/animated/aimp_radio_v2.gif
-State.UsePlay=0 ; Shows a small image from State.PlayImage (0 - disable / 1 - enable | Default: 0)
-State.UsePause=0 ; Shows a small image from State.PauseImage (0 - disable / 1 - enable | Default: 0)
-State.UseRadio=1 ; Shows a small image from State.RadioImage (0 - disable / 1 - enable | Default: 1)
+## Use
+
+Play a track in AIMP. The Discord card updates on play, pause and track change. If no artwork matches, the card still shows the track without art.
+
+Settings live in `Profile/AIMP.ini` under `[DiscordPresence]` (edit with AIMP closed; there is no settings window):
+
+| Key | Default | Effect |
+| --- | --- | --- |
+| `UseAlbumArt` | `1` | Use album art as the large image. |
+| `LocalCover` | `1` | Publish your local cover so Discord can fetch it. |
+| `UseAlbumArtOnline` | `1` | Online artwork lookup (keyless except Discogs, which takes an optional `DiscogsToken`). |
+| `CoverHost` | `auto` | `auto`, `drive` (your Google Drive) or `keyless` (anonymous hosts only). |
+| `ThrottleMs` | `4000` | Floor between updates, under Discord's five-per-20-seconds cap. |
+| `DebugLog` | unset | Write a log naming the art layers tried. |
+
+Full setup, Drive instructions, privacy notes and troubleshooting: [docs/GUIDE.md](docs/GUIDE.md).
+
+## Build
+
+```powershell
+git submodule update --init --recursive
+cmake -B build -A x64 -DAUTOVERSIONING=ON
+cmake --build build --config Release
+ctest --test-dir build -C Release --output-on-failure
 ```
 
-## Screenshots
+## License
 
-![Screenshot1](.github/screenshots/1.png)
-![Screenshot2](.github/screenshots/2.png)
+MIT — see [LICENSE](LICENSE). Fork of [Exle/aimp-discord-presence](https://github.com/Exle/aimp-discord-presence).
 
-![Screenshot3](.github/screenshots/3.png)
-![Screenshot4](.github/screenshots/4.png)
+Status: experimental; interfaces may change.

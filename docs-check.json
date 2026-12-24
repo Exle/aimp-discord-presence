@@ -1,0 +1,22 @@
+{
+  "versions": [],
+  "generated": [],
+  "forbidden": [
+    {
+      "files": [
+        "README.md"
+      ],
+      "patterns": [
+        "(?<!\\d\\.)\\bv?\\d+\\.\\d+\\.\\d+(?:[-+][0-9A-Za-z.-]+)?\\b(?!\\.\\d)",
+        "\\b[A-Za-z]:[\\\\/]",
+        "\\\\\\\\[^\\\\\\s]+",
+        "%LOCALAPPDATA%",
+        "\\b(?:npm|pnpm|yarn)\\s+(?:install|i|add)\\b"
+      ]
+    }
+  ],
+  "checker": {
+    "version": "0.2.1",
+    "sha256": "5f470817bb3e544fa5b07f01ac1e199ac61ba0e9564c9a7eafc508edf3579423"
+  }
+}

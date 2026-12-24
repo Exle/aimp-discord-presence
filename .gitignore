@@ -1,1 +1,9 @@
 /build*/
+/output/
+
+*.obj
+*.exe
+*.pdb
+*.ilk
+*.exp
+*.lib

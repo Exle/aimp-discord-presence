@@ -16,3 +16,32 @@ set( SRC_DIR ${CMAKE_CURRENT_SOURCE_DIR}/src )
 add_compile_options( /W4 /WX )
 
 add_subdirectory( ${SRC_DIR} )
+
+enable_testing()
+
+add_executable( payload_tests
+  tests/payload_tests.cpp
+  ${SRC_DIR}/discord_ipc.cpp
+)
+target_include_directories( payload_tests PRIVATE ${SRC_DIR} )
+add_test( NAME payload_tests COMMAND payload_tests )
+
+add_executable( album_art_tests
+  tests/album_art_tests.cpp
+  ${SRC_DIR}/album_art.cpp
+)
+target_include_directories( album_art_tests PRIVATE ${SRC_DIR} )
+target_link_libraries( album_art_tests PRIVATE winhttp )
+add_test( NAME album_art_tests COMMAND album_art_tests )
+
+add_executable( cover_publisher_tests
+  tests/cover_publisher_tests.cpp
+  ${SRC_DIR}/album_art.cpp
+)
+target_include_directories( cover_publisher_tests PRIVATE
+  ${SRC_DIR}
+  ${LIB_DIR}/aimp-sdk/Sources/Cpp
+  ${LIB_DIR}/aimp-glue
+)
+target_link_libraries( cover_publisher_tests PRIVATE winhttp user32 )
+add_test( NAME cover_publisher_tests COMMAND cover_publisher_tests )

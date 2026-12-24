@@ -1,0 +1,50 @@
+name: automerge-docs
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, ready_for_review]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: automerge-docs-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  automerge:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Re-derive the changed files from the API
+        id: changed
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          docs='^(.*\.md|docs/.*|LICEN[CS]E(\.md)?)$'
+          files="$(gh api "repos/$REPO/pulls/$PR/files" --paginate --jq '.[].filename')"
+          if [ -z "$files" ]; then
+            echo "automerge-docs: no changed files; nothing to arm"
+            echo "docs_only=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          code="$(printf '%s\n' "$files" | grep -vE "$docs" || true)"
+          if [ -n "$code" ]; then
+            echo "automerge-docs: not docs-only, leaving the PR for a human:"
+            printf '%s\n' "$code"
+            echo "docs_only=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "docs_only=true" >> "$GITHUB_OUTPUT"
+          echo "automerge-docs: docs-only ($(printf '%s\n' "$files" | wc -l) file(s))"
+
+      - name: Arm squash auto-merge
+        if: steps.changed.outputs.docs_only == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: gh pr merge --auto --squash "$PR_URL"
