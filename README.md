@@ -1,3 +1,6 @@
+> Fork of [Exle/aimp-discord-presence](https://github.com/Exle/aimp-discord-presence).
+> This fork publishes the fixed `aimp-discord-presence` release described below.
+
 # AIMP Discord Presence
 
 Shows what AIMP is playing — artist, track and matched album art — as a Discord Rich Presence.
