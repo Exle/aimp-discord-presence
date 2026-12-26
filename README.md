@@ -1,7 +1,9 @@
 > Fork of [Exle/aimp-discord-presence](https://github.com/Exle/aimp-discord-presence).
-> This fork publishes the fixed `aimp-discord-presence` release described below.
+> This fork publishes the fixed `aimp-discord-presence` release described below and keeps it maintained (album-art, IPC and throttle hardening — see [CHANGELOG.md](CHANGELOG.md)).
 
 # AIMP Discord Presence
+
+[![CI](https://github.com/nathwn12/aimp-discord-presence/actions/workflows/cmake-single-platform.yml/badge.svg)](https://github.com/nathwn12/aimp-discord-presence/actions/workflows/cmake-single-platform.yml)
 
 Shows what AIMP is playing — artist, track and matched album art — as a Discord Rich Presence.
 
